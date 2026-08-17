@@ -1,0 +1,154 @@
+{
+  "tag": "gpt2_lora_r16",
+  "args": {
+    "method": "lora",
+    "model": "gpt2",
+    "n_train": 2000,
+    "n_val": 200,
+    "max_length": 256,
+    "batch_size": 4,
+    "grad_accum": 4,
+    "max_steps": 300,
+    "warmup_steps": 20,
+    "weight_decay": 0.0,
+    "grad_clip": 1.0,
+    "lr": 0.0002,
+    "grad_checkpointing": false,
+    "lora_r": 16,
+    "lora_alpha": 32,
+    "lora_dropout": 0.05,
+    "lora_targets": [
+      "c_attn"
+    ],
+    "eval_every": 50,
+    "log_every": 10,
+    "gen_tokens": 100,
+    "skip_induction_probe": true,
+    "induction_seq_len": 96,
+    "induction_batch": 4,
+    "eval_batch_size": 2,
+    "device": "cuda",
+    "seed": 1337,
+    "vram_cap_fraction": 1.0,
+    "tag": "gpt2_lora_r16",
+    "out_dir": "results\\part2"
+  },
+  "device_info": {
+    "cuda_available": true,
+    "name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+    "compute_capability": "8.6",
+    "total_vram_mb": 4095.5,
+    "free_vram_mb_at_startup": 3305.7,
+    "torch_version": "2.13.0+cu126",
+    "cuda_version": "12.6",
+    "bf16_supported": true,
+    "vram_cap_fraction": 1.0,
+    "vram_cap_mb": 4095.5
+  },
+  "status": "ok",
+  "model_info": {
+    "method": "lora",
+    "model_id": "gpt2",
+    "base_dtype": "bfloat16",
+    "quantized": false,
+    "trainable_params": 589824,
+    "total_params": 125029632,
+    "trainable_pct": 0.4717473694555863,
+    "raw_numel_total": 125029632,
+    "grad_checkpointing": false
+  },
+  "load_memory": {
+    "torch_allocated_peak_mb": 245.8017578125,
+    "torch_reserved_peak_mb": 258.0,
+    "device_peak_used_mb": 1057.7999992370605,
+    "device_baseline_used_mb": 789.7999992370605,
+    "device_peak_delta_mb": 268.0,
+    "device_total_mb": 4095.5,
+    "samples": 30
+  },
+  "induction_before": null,
+  "induction_after": null,
+  "train_memory": {
+    "torch_allocated_peak_mb": 1704.31982421875,
+    "torch_reserved_peak_mb": 4042.0,
+    "device_peak_used_mb": 4095.5,
+    "device_baseline_used_mb": 1057.7999992370605,
+    "device_peak_delta_mb": 3037.7000007629395,
+    "device_total_mb": 4095.5,
+    "samples": 1873
+  },
+  "train_time_s": 204.76102924346924,
+  "steady_state_s_per_step": 0.6267871226294566,
+  "final_metrics": {
+    "val_loss": 2.778078242982197,
+    "val_ppl": 16.088073852324086
+  },
+  "history": [
+    {
+      "step": 50,
+      "train_loss": 3.4732415080070496,
+      "val_loss": 2.84842885596033,
+      "val_ppl": 17.260641571388756,
+      "val_tokens": 10436
+    },
+    {
+      "step": 100,
+      "train_loss": 2.8735181093215942,
+      "val_loss": 2.8051434067667285,
+      "val_ppl": 16.529446170533742,
+      "val_tokens": 10436
+    },
+    {
+      "step": 150,
+      "train_loss": 2.92020583152771,
+      "val_loss": 2.7876997491142768,
+      "val_ppl": 16.24361241125451,
+      "val_tokens": 10436
+    },
+    {
+      "step": 200,
+      "train_loss": 2.957922339439392,
+      "val_loss": 2.78346830896602,
+      "val_ppl": 16.175023754283668,
+      "val_tokens": 10436
+    },
+    {
+      "step": 250,
+      "train_loss": 3.073549509048462,
+      "val_loss": 2.7797800837553703,
+      "val_ppl": 16.11547650322833,
+      "val_tokens": 10436
+    },
+    {
+      "step": 300,
+      "train_loss": 2.704112708568573,
+      "val_loss": 2.778078242982197,
+      "val_ppl": 16.088073852324086,
+      "val_tokens": 10436
+    }
+  ],
+  "samples": [
+    {
+      "prompt": "Why is the sky blue?",
+      "completion": "The sky blue is a color that is used to represent the sky. It is a color that is used to represent the sky. It is a color that is used to represent the sky."
+    },
+    {
+      "prompt": "Give me three tips for staying focused while studying.",
+      "completion": "1. Focus on the things you are studying.\n2. Focus on the things you are studying.\n3. Focus on the things you are studying.\n4. Focus on the things you are studying.\n5. Focus on the things you are studying.\n6. Focus on the things you are studying.\n7. Focus on the things you are studying.\n8. Focus on the things you are studying.\n9. Focus on the things you are studying.\n10"
+    },
+    {
+      "prompt": "What is the difference between a list and a tuple in Python?",
+      "completion": "A list is a list of elements. A tuple is a tuple of elements.\nA list is a list of elements. A tuple is a list of elements.\nA tuple is a list of elements. A tuple is a list of elements.\nA tuple is a list of elements. A tuple is a list of elements.\nA tuple is a list of elements. A tuple is a list of elements.\nA tuple is a list of elements. A tuple is a list of elements"
+    },
+    {
+      "prompt": "Write a short poem about the ocean.",
+      "completion": "The ocean is a beautiful place. It is a place where you can see the sun, the moon, the stars, the ocean, and the stars. It is a place where you can see the sun, the moon, the stars, the ocean, and the stars."
+    },
+    {
+      "prompt": "Explain what a neural network is to a ten year old.",
+      "completion": "A neural network is a set of instructions that are used to process information. The instructions are stored in memory, and the information is stored in a set of instructions. The instructions are then used to perform various tasks, such as learning new skills, learning new skills, and learning new skills."
+    }
+  ],
+  "trainable_params": 589824,
+  "adapter_size_bytes": 2368626
+}

@@ -1,0 +1,21 @@
+# PyTorch with CUDA 12.6. Install this FIRST and from the PyTorch index, or pip
+# will pull the CPU-only build from PyPI and everything will silently run on CPU:
+#
+#   pip install torch --index-url https://download.pytorch.org/whl/cu126
+#
+torch==2.13.0+cu126
+
+# Hugging Face stack
+transformers==5.15.0
+peft==0.20.0
+accelerate==1.14.0
+datasets==5.0.1
+safetensors==0.8.0
+
+# 4-bit / 8-bit quantisation. Ships a native Windows wheel from 0.43 onward;
+# before that, Windows needed an unofficial build.
+bitsandbytes==0.50.1
+
+# Plotting and numerics
+numpy==2.5.2
+matplotlib==3.11.1

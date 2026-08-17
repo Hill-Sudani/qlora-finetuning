@@ -1,0 +1,351 @@
+﻿.\.venv\Scripts\python.exe : Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to 
+enable higher rate limits and faster downloads.
+At line:1 char:336
++ ... finetuning; .\.venv\Scripts\python.exe part2_finetuning\run_all.py -- ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Warning: You ar...ster downloads.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+========================================================================
+METHOD: BASE   MODEL: gpt2
+========================================================================
+  GPU: NVIDIA GeForce RTX 3050 Laptop GPU  total VRAM 4095.5 MB
+  free at startup: 3305.7 MB
+
+Building datasets...
+  dataset: 1996 train / 200 val examples, max_length=256
+  mean response length: 58 tokens (loss is computed on these only)
+
+Building model (base)...
+
+Loading weights:   0%|          | 0/148 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 148/148 [00:00<00:00, 5710.42it/s]
+  trainable params : 124,439,808
+  total params     : 124,439,808
+  trainable %      : 100.0000%
+  base dtype       : float32
+  after load, VRAM : 1320 MB
+  induction probe (before training):
+    strongest induction head : L5H1 = 0.9308
+    top-5 mean induction     : 0.9092
+    top-5 heads              : L5H1, L7H10, L5H5, L6H9, L7H2
+    in-context learning score: +11.3119 (1st copy 11.465 -> 2nd copy 0.153)
+
+Evaluating untuned base model (no training)...
+  val loss 3.2734 | ppl 26.40
+
+Wrote D:\Documents\qlora-finetuning\results\part2\gpt2_base.json
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits 
+and faster downloads.
+========================================================================
+METHOD: FULL   MODEL: gpt2
+========================================================================
+  GPU: NVIDIA GeForce RTX 3050 Laptop GPU  total VRAM 4095.5 MB
+  free at startup: 3305.7 MB
+
+Building datasets...
+  dataset: 1996 train / 200 val examples, max_length=256
+  mean response length: 58 tokens (loss is computed on these only)
+
+Building model (full)...
+
+Loading weights:   0%|          | 0/148 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 148/148 [00:00<00:00, 5998.23it/s]
+[transformers] `loss_type=None` was set in the config but it is unrecognized. Using the default loss: 
+`ForCausalLMLoss`.
+  trainable params : 124,439,808
+  total params     : 124,439,808
+  trainable %      : 100.0000%
+  base dtype       : float32
+  after load, VRAM : 1320 MB
+  induction probe (before training):
+    strongest induction head : L5H1 = 0.9308
+    top-5 mean induction     : 0.9092
+    top-5 heads              : L5H1, L7H10, L5H5, L6H9, L7H2
+    in-context learning score: +11.3119 (1st copy 11.465 -> 2nd copy 0.153)
+
+Training: 300 steps, lr 2e-05, batch 4 x accum 4 = 16 effective
+  step    0/300 | loss 3.3704 | lr 2.00e-06 | 718 ms/step
+  step   10/300 | loss 3.2741 | lr 1.20e-05 | 465 ms/step
+  step   20/300 | loss 3.2788 | lr 2.00e-05 | 375 ms/step
+  step   30/300 | loss 3.2290 | lr 1.99e-05 | 599 ms/step
+  step   40/300 | loss 2.8628 | lr 1.97e-05 | 910 ms/step
+    eval @ 50: val_loss 2.7856 ppl 16.21
+  step   50/300 | loss 3.0882 | lr 1.94e-05 | 456 ms/step
+  step   60/300 | loss 3.0415 | lr 1.90e-05 | 437 ms/step
+  step   70/300 | loss 2.7264 | lr 1.84e-05 | 454 ms/step
+  step   80/300 | loss 3.0080 | lr 1.77e-05 | 435 ms/step
+  step   90/300 | loss 2.6821 | lr 1.70e-05 | 429 ms/step
+    eval @ 100: val_loss 2.7580 ppl 15.77
+  step  100/300 | loss 2.7283 | lr 1.61e-05 | 838 ms/step
+  step  110/300 | loss 2.4637 | lr 1.52e-05 | 903 ms/step
+  step  120/300 | loss 2.9433 | lr 1.42e-05 | 420 ms/step
+  step  130/300 | loss 2.7982 | lr 1.32e-05 | 937 ms/step
+  step  140/300 | loss 2.7328 | lr 1.21e-05 | 439 ms/step
+    eval @ 150: val_loss 2.7502 ppl 15.65
+  step  150/300 | loss 2.8957 | lr 1.10e-05 | 876 ms/step
+  step  160/300 | loss 2.6342 | lr 9.89e-06 | 815 ms/step
+  step  170/300 | loss 2.9184 | lr 8.77e-06 | 532 ms/step
+  step  180/300 | loss 2.5597 | lr 7.67e-06 | 438 ms/step
+  step  190/300 | loss 2.7924 | lr 6.59e-06 | 464 ms/step
+    eval @ 200: val_loss 2.7454 ppl 15.57
+  step  200/300 | loss 2.3934 | lr 5.56e-06 | 879 ms/step
+  step  210/300 | loss 2.7216 | lr 4.59e-06 | 994 ms/step
+  step  220/300 | loss 2.4343 | lr 3.68e-06 | 479 ms/step
+  step  230/300 | loss 2.6916 | lr 2.85e-06 | 943 ms/step
+  step  240/300 | loss 2.6411 | lr 2.11e-06 | 867 ms/step
+    eval @ 250: val_loss 2.7431 ppl 15.54
+  step  250/300 | loss 2.5562 | lr 1.47e-06 | 544 ms/step
+  step  260/300 | loss 2.2312 | lr 9.42e-07 | 547 ms/step
+  step  270/300 | loss 2.4964 | lr 5.25e-07 | 434 ms/step
+  step  280/300 | loss 2.8871 | lr 2.26e-07 | 444 ms/step
+  step  290/300 | loss 2.9053 | lr 5.09e-08 | 1100 ms/step
+    eval @ 300: val_loss 2.7424 ppl 15.52
+
+Trained in 3.72 min (676 ms/step steady state)
+torch allocated peak :   3698.9 MB
+torch reserved  peak :   6158.0 MB
+device peak (total)  :   4095.5 MB of 4096 MB
+device baseline      :   1359.8 MB
+device peak - base   :   2735.7 MB
+  induction probe (after training):
+    strongest induction head : L5H1 = 0.9651
+    top-5 mean induction     : 0.9289
+    top-5 heads              : L5H1, L6H9, L7H10, L5H5, L7H2
+    in-context learning score: +11.3722 (1st copy 11.633 -> 2nd copy 0.261)
+
+Generating samples...
+
+Wrote D:\Documents\qlora-finetuning\results\part2\gpt2_full.json
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits 
+and faster downloads.
+W0815 18:43:23.470000 19580 .venv\Lib\site-packages\torch\utils\flop_counter.py:29] triton not found; flop counting 
+will not work for triton kernels
+========================================================================
+METHOD: LORA   MODEL: gpt2
+========================================================================
+  GPU: NVIDIA GeForce RTX 3050 Laptop GPU  total VRAM 4095.5 MB
+  free at startup: 3305.7 MB
+
+Building datasets...
+  dataset: 1996 train / 200 val examples, max_length=256
+  mean response length: 58 tokens (loss is computed on these only)
+
+Building model (lora)...
+
+Loading weights:   0%|          | 0/148 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 148/148 [00:00<00:00, 1947.08it/s]
+[transformers] `loss_type=None` was set in the config but it is unrecognized. Using the default loss: 
+`ForCausalLMLoss`.
+  trainable params : 294,912
+  total params     : 124,734,720
+  trainable %      : 0.2364%
+  base dtype       : bfloat16
+  after load, VRAM : 1056 MB
+  induction probe (before training):
+    strongest induction head : L5H1 = 0.9316
+    top-5 mean induction     : 0.9102
+    top-5 heads              : L5H1, L7H10, L5H5, L6H9, L7H2
+    in-context learning score: +11.3016 (1st copy 11.460 -> 2nd copy 0.158)
+
+Training: 300 steps, lr 0.0002, batch 4 x accum 4 = 16 effective
+  step    0/300 | loss 3.3267 | lr 2.00e-05 | 472 ms/step
+  step   10/300 | loss 3.5067 | lr 1.20e-04 | 279 ms/step
+  step   20/300 | loss 3.7389 | lr 2.00e-04 | 265 ms/step
+  step   30/300 | loss 3.3447 | lr 1.99e-04 | 325 ms/step
+  step   40/300 | loss 2.9498 | lr 1.97e-04 | 341 ms/step
+    eval @ 50: val_loss 2.8789 ppl 17.80
+  step   50/300 | loss 3.1700 | lr 1.94e-04 | 309 ms/step
+  step   60/300 | loss 3.0943 | lr 1.90e-04 | 260 ms/step
+  step   70/300 | loss 2.9482 | lr 1.84e-04 | 315 ms/step
+  step   80/300 | loss 3.1066 | lr 1.77e-04 | 296 ms/step
+  step   90/300 | loss 2.7655 | lr 1.70e-04 | 277 ms/step
+    eval @ 100: val_loss 2.8234 ppl 16.83
+  step  100/300 | loss 2.8574 | lr 1.61e-04 | 303 ms/step
+  step  110/300 | loss 2.6006 | lr 1.52e-04 | 346 ms/step
+  step  120/300 | loss 2.9940 | lr 1.42e-04 | 287 ms/step
+  step  130/300 | loss 2.9852 | lr 1.32e-04 | 360 ms/step
+  step  140/300 | loss 2.8789 | lr 1.21e-04 | 305 ms/step
+    eval @ 150: val_loss 2.8030 ppl 16.49
+  step  150/300 | loss 3.0929 | lr 1.10e-04 | 330 ms/step
+  step  160/300 | loss 2.8213 | lr 9.89e-05 | 304 ms/step
+  step  170/300 | loss 3.0581 | lr 8.77e-05 | 385 ms/step
+  step  180/300 | loss 2.7462 | lr 7.67e-05 | 297 ms/step
+  step  190/300 | loss 2.9500 | lr 6.59e-05 | 319 ms/step
+    eval @ 200: val_loss 2.7951 ppl 16.36
+  step  200/300 | loss 2.6117 | lr 5.56e-05 | 343 ms/step
+  step  210/300 | loss 2.8991 | lr 4.59e-05 | 396 ms/step
+  step  220/300 | loss 2.5785 | lr 3.68e-05 | 360 ms/step
+  step  230/300 | loss 2.8520 | lr 2.85e-05 | 365 ms/step
+  step  240/300 | loss 2.8187 | lr 2.11e-05 | 346 ms/step
+    eval @ 250: val_loss 2.7927 ppl 16.32
+  step  250/300 | loss 2.7448 | lr 1.47e-05 | 376 ms/step
+  step  260/300 | loss 2.5346 | lr 9.42e-06 | 308 ms/step
+  step  270/300 | loss 2.7009 | lr 5.25e-06 | 285 ms/step
+  step  280/300 | loss 3.0997 | lr 2.26e-06 | 296 ms/step
+  step  290/300 | loss 3.0976 | lr 5.09e-07 | 407 ms/step
+    eval @ 300: val_loss 2.7914 ppl 16.30
+
+Trained in 1.83 min (334 ms/step steady state)
+torch allocated peak :   1699.1 MB
+torch reserved  peak :   4428.0 MB
+device peak (total)  :   4095.5 MB of 4096 MB
+device baseline      :   1091.8 MB
+device peak - base   :   3003.7 MB
+  induction probe (after training):
+    strongest induction head : L5H1 = 0.9506
+    top-5 mean induction     : 0.9195
+    top-5 heads              : L5H1, L6H9, L7H10, L5H5, L7H2
+    in-context learning score: +11.2577 (1st copy 11.540 -> 2nd copy 0.283)
+
+Generating samples...
+  adapter saved to D:\Documents\qlora-finetuning\results\part2\gpt2_lora_adapter (1161 KB)
+
+Wrote D:\Documents\qlora-finetuning\results\part2\gpt2_lora.json
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits 
+and faster downloads.
+W0815 18:45:35.954000 4476 .venv\Lib\site-packages\torch\utils\flop_counter.py:29] triton not found; flop counting 
+will not work for triton kernels
+========================================================================
+METHOD: QLORA   MODEL: gpt2
+========================================================================
+  GPU: NVIDIA GeForce RTX 3050 Laptop GPU  total VRAM 4095.5 MB
+  free at startup: 3305.7 MB
+
+Building datasets...
+  dataset: 1996 train / 200 val examples, max_length=256
+  mean response length: 58 tokens (loss is computed on these only)
+
+Building model (qlora)...
+
+Loading weights:   0%|          | 0/148 [00:00<?, ?it/s]
+Loading weights:   1%|▏         | 2/148 [00:00<00:09, 15.57it/s]
+Loading weights:  56%|█████▌    | 83/148 [00:00<00:00, 433.65it/s]
+Loading weights: 100%|██████████| 148/148 [00:00<00:00, 474.05it/s]
+Loading weights: 100%|██████████| 148/148 [00:00<00:00, 417.41it/s]
+[transformers] `loss_type=None` was set in the config but it is unrecognized. Using the default loss: 
+`ForCausalLMLoss`.
+  trainable params : 294,912
+  total params     : 124,734,720
+  trainable %      : 0.2364%
+  base dtype       : nf4 (4-bit) / bf16 compute
+  after load, VRAM : 1082 MB
+  induction probe (before training):
+    strongest induction head : L5H1 = 0.9084
+    top-5 mean induction     : 0.8848
+    top-5 heads              : L5H1, L6H9, L7H10, L5H5, L7H2
+    in-context learning score: +11.2848 (1st copy 11.515 -> 2nd copy 0.230)
+
+Training: 300 steps, lr 0.0002, batch 4 x accum 4 = 16 effective
+  step    0/300 | loss 3.5473 | lr 2.00e-05 | 541 ms/step
+  step   10/300 | loss 3.6851 | lr 1.20e-04 | 360 ms/step
+  step   20/300 | loss 3.8419 | lr 2.00e-04 | 399 ms/step
+  step   30/300 | loss 3.4540 | lr 1.99e-04 | 427 ms/step
+  step   40/300 | loss 3.0438 | lr 1.97e-04 | 412 ms/step
+    eval @ 50: val_loss 2.9164 ppl 18.47
+  step   50/300 | loss 3.2488 | lr 1.94e-04 | 375 ms/step
+  step   60/300 | loss 3.1474 | lr 1.90e-04 | 330 ms/step
+  step   70/300 | loss 2.9252 | lr 1.84e-04 | 387 ms/step
+  step   80/300 | loss 3.1693 | lr 1.77e-04 | 363 ms/step
+  step   90/300 | loss 2.8544 | lr 1.70e-04 | 367 ms/step
+    eval @ 100: val_loss 2.8536 ppl 17.35
+  step  100/300 | loss 2.8904 | lr 1.61e-04 | 365 ms/step
+  step  110/300 | loss 2.6091 | lr 1.52e-04 | 407 ms/step
+  step  120/300 | loss 3.0249 | lr 1.42e-04 | 352 ms/step
+  step  130/300 | loss 3.0287 | lr 1.32e-04 | 421 ms/step
+  step  140/300 | loss 2.9267 | lr 1.21e-04 | 380 ms/step
+    eval @ 150: val_loss 2.8333 ppl 17.00
+  step  150/300 | loss 3.1347 | lr 1.10e-04 | 416 ms/step
+  step  160/300 | loss 2.8730 | lr 9.89e-05 | 363 ms/step
+  step  170/300 | loss 3.1109 | lr 8.77e-05 | 445 ms/step
+  step  180/300 | loss 2.7848 | lr 7.67e-05 | 377 ms/step
+  step  190/300 | loss 3.0251 | lr 6.59e-05 | 381 ms/step
+    eval @ 200: val_loss 2.8277 ppl 16.91
+  step  200/300 | loss 2.6509 | lr 5.56e-05 | 414 ms/step
+  step  210/300 | loss 2.9516 | lr 4.59e-05 | 453 ms/step
+  step  220/300 | loss 2.6384 | lr 3.68e-05 | 382 ms/step
+  step  230/300 | loss 2.8789 | lr 2.85e-05 | 423 ms/step
+  step  240/300 | loss 2.8517 | lr 2.11e-05 | 403 ms/step
+    eval @ 250: val_loss 2.8245 ppl 16.85
+  step  250/300 | loss 2.8158 | lr 1.47e-05 | 441 ms/step
+  step  260/300 | loss 2.6231 | lr 9.42e-06 | 396 ms/step
+  step  270/300 | loss 2.7477 | lr 5.25e-06 | 349 ms/step
+  step  280/300 | loss 3.1406 | lr 2.26e-06 | 348 ms/step
+  step  290/300 | loss 3.1257 | lr 5.09e-07 | 457 ms/step
+    eval @ 300: val_loss 2.8233 ppl 16.83
+
+Trained in 2.22 min (394 ms/step steady state)
+torch allocated peak :   1838.0 MB
+torch reserved  peak :   4518.0 MB
+device peak (total)  :   4095.5 MB of 4096 MB
+device baseline      :   1097.8 MB
+device peak - base   :   2997.7 MB
+  induction probe (after training):
+    strongest induction head : L5H1 = 0.9351
+    top-5 mean induction     : 0.9089
+    top-5 heads              : L5H1, L6H9, L7H10, L5H5, L7H2
+    in-context learning score: +11.3459 (1st copy 11.589 -> 2nd copy 0.243)
+
+Generating samples...
+  adapter saved to D:\Documents\qlora-finetuning\results\part2\gpt2_qlora_adapter (1161 KB)
+
+Wrote D:\Documents\qlora-finetuning\results\part2\gpt2_qlora.json
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits 
+and faster downloads.
+D:\Documents\qlora-finetuning\.venv\Lib\site-packages\huggingface_hub\file_download.py:141: UserWarning: 
+`huggingface_hub` cache-system uses symlinks by default to efficiently store duplicated files but your machine does 
+not support them in C:\Users\hills\.cache\huggingface\hub\models--gpt2-medium. Caching files will still work but in a 
+degraded version that might require more space on your disk. This warning can be disabled by setting the 
+`HF_HUB_DISABLE_SYMLINKS_WARNING` environment variable. For more details, see 
+https://huggingface.co/docs/huggingface_hub/how-to-cache#limitations.
+To support symlinks on Windows, you either need to activate Developer Mode or to run Python as an administrator. In 
+order to activate developer mode, see this article: 
+https://docs.microsoft.com/en-us/windows/apps/get-started/enable-your-device-for-development
+  warnings.warn(message)
+========================================================================
+METHOD: BASE   MODEL: gpt2-medium
+========================================================================
+  GPU: NVIDIA GeForce RTX 3050 Laptop GPU  total VRAM 4095.5 MB
+  free at startup: 3305.7 MB
+
+Building datasets...
+  dataset: 1996 train / 200 val examples, max_length=256
+  mean response length: 58 tokens (loss is computed on these only)
+
+Building model (base)...
+
+Loading weights:   0%|          | 0/292 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 292/292 [00:00<00:00, 6024.76it/s]
+  trainable params : 354,823,168
+  total params     : 354,823,168
+  trainable %      : 100.0000%
+  base dtype       : float32
+  after load, VRAM : 2146 MB
+  induction probe (before training):
+    strongest induction head : L9H9 = 0.9713
+    top-5 mean induction     : 0.9237
+    top-5 heads              : L9H9, L11H1, L18H5, L12H1, L6H1
+    in-context learning score: +11.1956 (1st copy 11.322 -> 2nd copy 0.127)
+
+Evaluating untuned base model (no training)...
+  val loss 2.8862 | ppl 17.93
+
+Wrote D:\Documents\qlora-finetuning\results\part2\gpt2-medium_base.json
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits 
+and faster downloads.
+========================================================================
+METHOD: FULL   MODEL: gpt2-medium
+========================================================================
+  GPU: NVIDIA GeForce RTX 3050 Laptop GPU  total VRAM 4095.5 MB
+  free at startup: 3305.7 MB
+
+Building datasets...
+  dataset: 1996 train / 200 val examples, max_length=256
+  mean response length: 58 tokens (loss is computed on these only)
+
+Building model (full)...
+
+Loading weights:   0%|          | 0/292 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 292/292 [00:00<00:00, 5152.69it/s]
+[transformers] `loss_type=None` was set in the config but it is unrecognized. Using the default loss: 
+`ForCausalLMLoss`.

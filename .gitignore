@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pyc
+
+# Datasets are re-downloadable; don't commit them.
+data/*.txt
+data/*.jsonl
+
+# Model checkpoints are large. LoRA adapters are small enough to keep, and are
+# arguably the most interesting artefact in the repo, so they are NOT ignored.
+results/part1/ckpt.pt
+results/part2/*_full/
+*.pt
+!results/part2/*_adapter/**
+
+# Keep the results themselves (JSON, markdown, PNGs) -- they are the deliverable.

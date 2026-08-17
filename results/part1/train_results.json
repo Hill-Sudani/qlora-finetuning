@@ -1,0 +1,219 @@
+{
+  "device_info": {
+    "cuda_available": true,
+    "name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+    "compute_capability": "8.6",
+    "total_vram_mb": 4095.5,
+    "free_vram_mb_at_startup": 3305.7,
+    "torch_version": "2.13.0+cu126",
+    "cuda_version": "12.6",
+    "bf16_supported": true
+  },
+  "config": {
+    "block_size": 256,
+    "vocab_size": 65,
+    "n_layer": 6,
+    "n_head": 6,
+    "n_embd": 384,
+    "dropout": 0.2,
+    "bias": true,
+    "explicit_attention": false
+  },
+  "args": {
+    "n_layer": 6,
+    "n_head": 6,
+    "n_embd": 384,
+    "block_size": 256,
+    "dropout": 0.2,
+    "batch_size": 32,
+    "grad_accum": 1,
+    "max_iters": 5000,
+    "lr": 0.001,
+    "min_lr": 0.0001,
+    "warmup_iters": 100,
+    "weight_decay": 0.1,
+    "grad_clip": 1.0,
+    "eval_interval": 250,
+    "eval_iters": 50,
+    "log_interval": 25,
+    "sample_at": [
+      0,
+      250,
+      500,
+      1000,
+      2000,
+      3500,
+      5000
+    ],
+    "sample_tokens": 400,
+    "device": "cuda",
+    "seed": 1337,
+    "out_dir": "D:\\Documents\\qlora-finetuning\\results\\part1",
+    "compile": false
+  },
+  "n_params_non_embedding": 10672512,
+  "n_params_total": 10770816,
+  "total_train_time_s": 552.0910449028015,
+  "tokens_seen": 40960000,
+  "tokens_per_second": 74190.66180870806,
+  "final_train_loss": 0.9127147793769836,
+  "final_val_loss": 1.5047839879989624,
+  "memory": {
+    "torch_allocated_peak_mb": 912.48974609375,
+    "torch_reserved_peak_mb": 950.0,
+    "device_peak_used_mb": 3366.5632820129395,
+    "device_baseline_used_mb": 835.7999992370605,
+    "device_peak_delta_mb": 2530.763282775879,
+    "device_total_mb": 4095.5,
+    "samples": 5056
+  },
+  "history": [
+    {
+      "iter": 0,
+      "train_loss": 4.302562236785889,
+      "val_loss": 4.298929214477539,
+      "lr": 1e-05,
+      "elapsed_s": 3.824373960494995
+    },
+    {
+      "iter": 250,
+      "train_loss": 2.145799160003662,
+      "val_loss": 2.2085025310516357,
+      "lr": 0.0009979206008271391,
+      "elapsed_s": 32.259395122528076
+    },
+    {
+      "iter": 500,
+      "train_loss": 1.6947259902954102,
+      "val_loss": 1.8665094375610352,
+      "lr": 0.0009852826883675631,
+      "elapsed_s": 59.84104132652283
+    },
+    {
+      "iter": 750,
+      "train_loss": 1.5207240581512451,
+      "val_loss": 1.722407579421997,
+      "lr": 0.0009614856803571157,
+      "elapsed_s": 86.65256714820862
+    },
+    {
+      "iter": 1000,
+      "train_loss": 1.4128177165985107,
+      "val_loss": 1.6208488941192627,
+      "lr": 0.0009271396472013282,
+      "elapsed_s": 110.9104573726654
+    },
+    {
+      "iter": 1250,
+      "train_loss": 1.3395850658416748,
+      "val_loss": 1.568907618522644,
+      "lr": 0.000883125098683892,
+      "elapsed_s": 137.6164948940277
+    },
+    {
+      "iter": 1500,
+      "train_loss": 1.2894492149353027,
+      "val_loss": 1.5307291746139526,
+      "lr": 0.0008305704108364302,
+      "elapsed_s": 162.24651217460632
+    },
+    {
+      "iter": 1750,
+      "train_loss": 1.2409636974334717,
+      "val_loss": 1.5121281147003174,
+      "lr": 0.0007708228984017721,
+      "elapsed_s": 186.9641456604004
+    },
+    {
+      "iter": 2000,
+      "train_loss": 1.210080623626709,
+      "val_loss": 1.4990979433059692,
+      "lr": 0.0007054142744895884,
+      "elapsed_s": 212.17319440841675
+    },
+    {
+      "iter": 2250,
+      "train_loss": 1.1715911626815796,
+      "val_loss": 1.481661081314087,
+      "lr": 0.0006360213829156177,
+      "elapsed_s": 239.86144351959229
+    },
+    {
+      "iter": 2500,
+      "train_loss": 1.150491714477539,
+      "val_loss": 1.4639897346496582,
+      "lr": 0.000564423209907245,
+      "elapsed_s": 265.04259634017944
+    },
+    {
+      "iter": 2750,
+      "train_loss": 1.1048638820648193,
+      "val_loss": 1.486724853515625,
+      "lr": 0.0004924552772419723,
+      "elapsed_s": 290.75132727622986
+    },
+    {
+      "iter": 3000,
+      "train_loss": 1.0752837657928467,
+      "val_loss": 1.4697009325027466,
+      "lr": 0.0004219625860160354,
+      "elapsed_s": 316.65183424949646
+    },
+    {
+      "iter": 3250,
+      "train_loss": 1.0518584251403809,
+      "val_loss": 1.4701716899871826,
+      "lr": 0.00035475231739709885,
+      "elapsed_s": 343.0378432273865
+    },
+    {
+      "iter": 3500,
+      "train_loss": 1.0224181413650513,
+      "val_loss": 1.474147915840149,
+      "lr": 0.0002925475029450237,
+      "elapsed_s": 369.5179491043091
+    },
+    {
+      "iter": 3750,
+      "train_loss": 0.9966967701911926,
+      "val_loss": 1.4885836839675903,
+      "lr": 0.00023694285222843113,
+      "elapsed_s": 398.24439120292664
+    },
+    {
+      "iter": 4000,
+      "train_loss": 0.974251389503479,
+      "val_loss": 1.4772427082061768,
+      "lr": 0.00018936387015941957,
+      "elapsed_s": 425.12330317497253
+    },
+    {
+      "iter": 4250,
+      "train_loss": 0.94927579164505,
+      "val_loss": 1.4939050674438477,
+      "lr": 0.00015103031213214996,
+      "elapsed_s": 453.6659996509552
+    },
+    {
+      "iter": 4500,
+      "train_loss": 0.9355387687683105,
+      "val_loss": 1.495835781097412,
+      "lr": 0.00012292491384519912,
+      "elapsed_s": 483.6962058544159
+    },
+    {
+      "iter": 4750,
+      "train_loss": 0.9253174066543579,
+      "val_loss": 1.4869221448898315,
+      "lr": 0.00010576819746349742,
+      "elapsed_s": 515.8969469070435
+    },
+    {
+      "iter": 5000,
+      "train_loss": 0.9127147793769836,
+      "val_loss": 1.5047839879989624,
+      "lr": 0.0001,
+      "elapsed_s": 548.4705259799957
+    }
+  ]
+}

@@ -1,0 +1,257 @@
+﻿========================================================================
+PART 1: training a GPT from scratch on TinyShakespeare
+========================================================================
+  cuda_available: True
+  name: NVIDIA GeForce RTX 3050 Laptop GPU
+  compute_capability: 8.6
+  total_vram_mb: 4095.5
+  free_vram_mb_at_startup: 3305.7
+  torch_version: 2.13.0+cu126
+  cuda_version: 12.6
+  bf16_supported: True
+  precision: bf16 autocast
+
+Preparing data...
+  vocab_size=65  train=1,003,855 tokens  val=111,539 tokens
+
+Model: 10.67M parameters (non-embedding)
+  n_layer=6 n_head=6 n_embd=384 block_size=256
+  tokens per optimizer step: 8,192
+
+Training...
+  iter     0 | train 4.3026 | val 4.2989 | lr 1.00e-05 |    3.8s
+    sample@0: \nYneqqdb-KwknBqvNjv$$BkklJaff?H,b;n-nOklYWBqJvvY&\nSDN$g&&zucbJB,Wp\nLvXXX?WzBBmoozlKB$3HBE\n:hYUddihkc?iWfHEgIUrScXnye3EISWMx: k,,GgYHy&gLIEWFdpIHdUVFdNSu&edOnNJ-epSBLbLbwnnN: x,vgm.OmnVIGQrWMxLVquHnvJ;NNXMBBc.EvrdDMueGpnh...
+    step    25 loss 2.6766
+    step    50 loss 2.5320
+    step    75 loss 2.4679
+    step   100 loss 2.5124
+    step   125 loss 2.4551
+    step   150 loss 2.4370
+    step   175 loss 2.3894
+    step   200 loss 2.3804
+    step   225 loss 2.3257
+  iter   250 | train 2.1458 | val 2.2085 | lr 9.98e-04 |   32.3s
+    sample@250: \nYORES: ithing sheveseer?\n\nLOUCERS:\nI sle, he whe, wers lauc rand yeven: Whes ou lood is ou said,\nTheis the we con end wit o mo nom yound cancou.\n\nFRIORK:\nAnd orker be worse wely.\n\nmorthy Whert Ornt there he avou mermpih...
+    step   250 loss 2.1961
+    step   275 loss 2.1263
+    step   300 loss 2.0913
+    step   325 loss 2.0416
+    step   350 loss 1.9931
+    step   375 loss 1.9339
+    step   400 loss 1.9084
+    step   425 loss 1.8205
+    step   450 loss 1.8666
+    step   475 loss 1.7749
+  iter   500 | train 1.6947 | val 1.8665 | lr 9.85e-04 |   59.8s
+    sample@500: \nYORK:\nSir, no stains prection my lords.\n\nLUCENTIO:\nNo, may brother'd no more our hastish\nMy all holdis the wronguee precuse a, the spake of and the streed new-ears\nbe wonse well. Om to your hand not a loves and and man....
+    step   500 loss 1.7722
+    step   525 loss 1.7639
+    step   550 loss 1.6894
+    step   575 loss 1.7393
+    step   600 loss 1.7451
+    step   625 loss 1.7161
+    step   650 loss 1.6783
+    step   675 loss 1.6746
+    step   700 loss 1.6422
+    step   725 loss 1.5882
+  iter   750 | train 1.5207 | val 1.7224 | lr 9.61e-04 |   86.7s
+    step   750 loss 1.6172
+    step   775 loss 1.5859
+    step   800 loss 1.6561
+    step   825 loss 1.5325
+    step   850 loss 1.5055
+    step   875 loss 1.5072
+    step   900 loss 1.5684
+    step   925 loss 1.5107
+    step   950 loss 1.5393
+    step   975 loss 1.5236
+  iter  1000 | train 1.4128 | val 1.6208 | lr 9.27e-04 |  110.9s
+    sample@1000: \nYORK:\nI think you are slike my brother's fraith,\nShe shall be come that you may last is not.\n\nFirst Senator:\nSir, I pray you to me a good many day.\n\nSecond Servant:\nLet me to that mortal the would to him he should here....
+    step  1000 loss 1.4466
+    step  1025 loss 1.4601
+    step  1050 loss 1.4440
+    step  1075 loss 1.4432
+    step  1100 loss 1.4361
+    step  1125 loss 1.4495
+    step  1150 loss 1.4742
+    step  1175 loss 1.4253
+    step  1200 loss 1.3909
+    step  1225 loss 1.4595
+  iter  1250 | train 1.3396 | val 1.5689 | lr 8.83e-04 |  137.6s
+    step  1250 loss 1.4009
+    step  1275 loss 1.4367
+    step  1300 loss 1.3713
+    step  1325 loss 1.3895
+    step  1350 loss 1.4430
+    step  1375 loss 1.3421
+    step  1400 loss 1.3657
+    step  1425 loss 1.3959
+    step  1450 loss 1.3821
+    step  1475 loss 1.3561
+  iter  1500 | train 1.2894 | val 1.5307 | lr 8.31e-04 |  162.2s
+    step  1500 loss 1.3285
+    step  1525 loss 1.3399
+    step  1550 loss 1.3190
+    step  1575 loss 1.3235
+    step  1600 loss 1.3453
+    step  1625 loss 1.3528
+    step  1650 loss 1.3550
+    step  1675 loss 1.2947
+    step  1700 loss 1.3226
+    step  1725 loss 1.2926
+  iter  1750 | train 1.2410 | val 1.5121 | lr 7.71e-04 |  187.0s
+    step  1750 loss 1.2831
+    step  1775 loss 1.2574
+    step  1800 loss 1.3063
+    step  1825 loss 1.3099
+    step  1850 loss 1.3005
+    step  1875 loss 1.2829
+    step  1900 loss 1.3231
+    step  1925 loss 1.2713
+    step  1950 loss 1.2792
+    step  1975 loss 1.3156
+  iter  2000 | train 1.2101 | val 1.4991 | lr 7.05e-04 |  212.2s
+    sample@2000: \nYou must will stay to sleep my brother's brother\nShall be confess'd to excuse against him:\nYour honour were reconce you as say, my lords,\nFor I will not do not know my neck well.\n\nKING RICHARD III:\nI have come, and my h...
+    step  2000 loss 1.2713
+    step  2025 loss 1.2306
+    step  2050 loss 1.2451
+    step  2075 loss 1.2516
+    step  2100 loss 1.2265
+    step  2125 loss 1.2358
+    step  2150 loss 1.2799
+    step  2175 loss 1.2592
+    step  2200 loss 1.2594
+    step  2225 loss 1.2240
+  iter  2250 | train 1.1716 | val 1.4817 | lr 6.36e-04 |  239.9s
+    step  2250 loss 1.2237
+    step  2275 loss 1.2393
+    step  2300 loss 1.2662
+    step  2325 loss 1.2443
+    step  2350 loss 1.2121
+    step  2375 loss 1.1997
+    step  2400 loss 1.2013
+    step  2425 loss 1.1746
+    step  2450 loss 1.1857
+    step  2475 loss 1.2479
+  iter  2500 | train 1.1505 | val 1.4640 | lr 5.64e-04 |  265.0s
+    step  2500 loss 1.2042
+    step  2525 loss 1.2017
+    step  2550 loss 1.1900
+    step  2575 loss 1.2277
+    step  2600 loss 1.1706
+    step  2625 loss 1.2102
+    step  2650 loss 1.2101
+    step  2675 loss 1.1984
+    step  2700 loss 1.2066
+    step  2725 loss 1.1823
+  iter  2750 | train 1.1049 | val 1.4867 | lr 4.92e-04 |  290.8s
+    step  2750 loss 1.1110
+    step  2775 loss 1.1650
+    step  2800 loss 1.1467
+    step  2825 loss 1.1690
+    step  2850 loss 1.1661
+    step  2875 loss 1.1247
+    step  2900 loss 1.2174
+    step  2925 loss 1.1238
+    step  2950 loss 1.1324
+    step  2975 loss 1.1907
+  iter  3000 | train 1.0753 | val 1.4697 | lr 4.22e-04 |  316.7s
+    step  3000 loss 1.1460
+    step  3025 loss 1.1673
+    step  3050 loss 1.1921
+    step  3075 loss 1.1498
+    step  3100 loss 1.1267
+    step  3125 loss 1.1423
+    step  3150 loss 1.1465
+    step  3175 loss 1.1545
+    step  3200 loss 1.0941
+    step  3225 loss 1.0958
+  iter  3250 | train 1.0519 | val 1.4702 | lr 3.55e-04 |  343.0s
+    step  3250 loss 1.1221
+    step  3275 loss 1.1156
+    step  3300 loss 1.1388
+    step  3325 loss 1.1066
+    step  3350 loss 1.0980
+    step  3375 loss 1.1247
+    step  3400 loss 1.1141
+    step  3425 loss 1.0765
+    step  3450 loss 1.0900
+    step  3475 loss 1.1076
+  iter  3500 | train 1.0224 | val 1.4741 | lr 2.93e-04 |  369.5s
+    sample@3500: \nYet mine word stays from the air death's breast,\nShall be content to the visage of stick\nMy birth, and the wrong-bellier so much most\nIs called by death deny of the mown,\nBut learnment me to be revenged with armour;\nAnd...
+    step  3500 loss 1.1000
+    step  3525 loss 1.1088
+    step  3550 loss 1.0855
+    step  3575 loss 1.1221
+    step  3600 loss 1.1319
+    step  3625 loss 1.1384
+    step  3650 loss 1.1195
+    step  3675 loss 1.1161
+    step  3700 loss 1.0849
+    step  3725 loss 1.0966
+  iter  3750 | train 0.9967 | val 1.4886 | lr 2.37e-04 |  398.2s
+    step  3750 loss 1.0635
+    step  3775 loss 1.1128
+    step  3800 loss 1.0744
+    step  3825 loss 1.0964
+    step  3850 loss 1.0689
+    step  3875 loss 1.1030
+    step  3900 loss 1.0927
+    step  3925 loss 1.1007
+    step  3950 loss 1.0884
+    step  3975 loss 1.0845
+  iter  4000 | train 0.9743 | val 1.4772 | lr 1.89e-04 |  425.1s
+    step  4000 loss 1.0649
+    step  4025 loss 1.0563
+    step  4050 loss 1.0704
+    step  4075 loss 1.0863
+    step  4100 loss 1.0450
+    step  4125 loss 1.0710
+    step  4150 loss 1.0861
+    step  4175 loss 1.0940
+    step  4200 loss 1.0424
+    step  4225 loss 1.0506
+  iter  4250 | train 0.9493 | val 1.4939 | lr 1.51e-04 |  453.7s
+    step  4250 loss 1.0525
+    step  4275 loss 1.0360
+    step  4300 loss 1.0741
+    step  4325 loss 1.0451
+    step  4350 loss 1.0080
+    step  4375 loss 1.0445
+    step  4400 loss 1.0102
+    step  4425 loss 1.0104
+    step  4450 loss 1.0037
+    step  4475 loss 1.0478
+  iter  4500 | train 0.9355 | val 1.4958 | lr 1.23e-04 |  483.7s
+    step  4500 loss 1.0416
+    step  4525 loss 1.0367
+    step  4550 loss 1.0650
+    step  4575 loss 1.0730
+    step  4600 loss 1.0853
+    step  4625 loss 1.0297
+    step  4650 loss 1.0243
+    step  4675 loss 1.0548
+    step  4700 loss 1.0420
+    step  4725 loss 1.0268
+  iter  4750 | train 0.9253 | val 1.4869 | lr 1.06e-04 |  515.9s
+    step  4750 loss 1.0463
+    step  4775 loss 1.0577
+    step  4800 loss 1.0171
+    step  4825 loss 1.0334
+    step  4850 loss 1.0548
+    step  4875 loss 1.0317
+    step  4900 loss 1.0067
+    step  4925 loss 1.0384
+    step  4950 loss 1.0329
+    step  4975 loss 1.0210
+  iter  5000 | train 0.9127 | val 1.5048 | lr 1.00e-04 |  548.5s
+    sample@5000: \nYet mis-sworn stains are at my brother's breast,\nAnd stand before the heavens of his molehill.\n\nKING EDWARD IV:\nMy lord, I say, my lord.\n\nLADY GREY:\nSweet lords, it must stand marrm your grace or two;\nTo-morrow morrow h...
+
+Training finished in 9.2 min
+torch allocated peak :    912.5 MB
+torch reserved  peak :    950.0 MB
+device peak (total)  :   3366.6 MB of 4096 MB
+device baseline      :    835.8 MB
+device peak - base   :   2530.8 MB
+
+Wrote results to D:\Documents\qlora-finetuning\results\part1

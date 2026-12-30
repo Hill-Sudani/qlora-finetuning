@@ -29,7 +29,14 @@ def code(src: str) -> None:
 md(r"""
 # Phase 2 — Does the Phase 1 LoRA-vs-QLoRA result hold at modern scale?
 
-**Run this on Google Colab with a T4 GPU.** `Runtime -> Change runtime type -> T4 GPU`.
+**Runs on either Google Colab (T4) or Kaggle Notebooks (P100 or T4).** One
+notebook, both platforms — it detects which it is on and adapts. See
+[`SETUP.md`](SETUP.md) for per-platform setup.
+
+**Kaggle is the recommended platform.** Colab's free tier kills idle sessions, so a
+2.5-3.5 h run has to be babysat. Kaggle allows up to 12 h and supports genuine
+background execution via *Save Version -> Save & Run All (Commit)*, which survives
+closing the browser.
 
 ## What this tests
 
@@ -84,13 +91,29 @@ Phase 2 numbers produced with it would not be comparable to Phase 1's vanilla
 comparison that is the entire point of this phase. Measurement consistency beats
 speed when the measurement *is* the deliverable.
 
-### Hardware note: T4 is Turing, so no bf16
+### Hardware note: neither target GPU has bf16
 
-Phase 1 ran on Ampere with **bf16** and no gradient scaler. The T4 is compute
-capability 7.5 and has **no bf16 support**, so this notebook uses **fp16 + a
-`GradScaler`**. fp16 has 5 exponent bits versus bf16's 8, so it can overflow where
-bf16 cannot; the scaler exists to manage that. Any run where the scaler is skipping
-a large fraction of steps is a run to distrust, so the skip rate is recorded.
+Phase 1 ran on Ampere with **bf16** and no gradient scaler. Both Phase 2 targets
+lack bf16 entirely:
+
+| GPU | Platform | Arch | Capability | VRAM | bf16 |
+|---|---|---|---|---|---|
+| **T4** | Colab / Kaggle | Turing | 7.5 | 15 GiB | no |
+| **P100** | Kaggle | Pascal | 6.0 | 16 GiB | no |
+
+So this notebook uses **fp16 + a `GradScaler`** on both. fp16 has 5 exponent bits
+versus bf16's 8, so it can overflow where bf16 cannot; the scaler exists to manage
+that. Any run where the scaler is skipping a large fraction of steps is a run to
+distrust, so the skip rate is recorded.
+
+> **Cross-GPU comparability.** T4 and P100 have different memory bandwidth and
+> different fp16 throughput characteristics, so **timings from the two are not
+> comparable to each other**, and neither is comparable to Phase 1's Ampere/bf16
+> numbers. Every run record stores the GPU name, and `PHASE2_RESULTS.md` labels
+> which GPU produced each number. Memory figures are far more portable than
+> timings, but even those shift slightly with the CUDA context size per driver.
+> **Do not mix GPUs within one seed-comparison group** — if you have to switch
+> platforms mid-study, re-run the whole 3B group on the new GPU.
 """)
 
 # ===========================================================================
@@ -98,56 +121,227 @@ md(r"""
 ---
 ## Step 0 — What you need to do
 
+Full instructions with screenshots-worth-of-detail are in
+[`SETUP.md`](SETUP.md). The short version:
+
+### On Kaggle (recommended — unattended background execution)
+
+1. **Settings -> Accelerator -> GPU P100** (or T4 x2; only one GPU is used).
+2. **Settings -> Internet -> On.** This requires a phone-verified account. Without
+   it, every HuggingFace download fails and the preflight cell will stop you.
+3. **Settings -> Persistence -> Files only** so `/kaggle/working` survives between
+   sessions and the resumable checkpointing works.
+4. **Save Version -> Save & Run All (Commit)**. This runs in the background; you
+   can close the browser. Results appear under the version's Output tab.
+
+### On Colab (must be supervised)
+
 1. `Runtime -> Change runtime type -> T4 GPU`, then `Runtime -> Run all`.
-2. Approve the Google Drive mount when prompted (used for crash-resilient
-   checkpointing — Colab free tier disconnects).
-3. Expect **~2.5-3.5 hours** total. The notebook is **resumable**: every run writes
-   its results to Drive as it completes, and re-running skips finished work. If you
-   get disconnected, just run all cells again.
-4. When it finishes, download `phase2_results/PHASE2_RESULTS.md` and the
-   `phase2_results/` folder, and give them to Claude Code to fold into
-   `ARCHITECTURE.md`.
+2. Approve the Google Drive mount when prompted (crash-resilient checkpointing).
+3. **Do not close the tab.** Colab's free tier reclaims idle sessions, and a
+   multi-hour unattended run will usually be killed partway.
+
+### Both
+
+- Expect **~2.5-3.5 hours**. The notebook is **resumable**: every run writes its
+  results as it completes, and re-running skips finished work. A disconnect costs
+  you at most one run.
+- When it finishes, retrieve `phase2_results.zip` (or the `phase2_results/` folder)
+  and give it to Claude Code to fold into `ARCHITECTURE.md`.
 
 **Nothing else needs editing.** All configuration lives in the CONFIG cell below.
 """)
 
 # ===========================================================================
 code(r"""
-# === Step 1: verify the GPU is what we think it is ==========================
-import subprocess, sys
-print(subprocess.run(["nvidia-smi"], capture_output=True, text=True).stdout)
+# === Step 1: detect the runtime and choose an output directory ==============
+# One notebook, two platforms. Everything below keys off PLATFORM, and the Drive
+# mount only happens on Colab -- importing google.colab unconditionally would
+# raise on Kaggle.
+import os, sys
+from pathlib import Path
 
-import torch
-assert torch.cuda.is_available(), "No GPU. Runtime -> Change runtime type -> T4 GPU"
+def detect_platform() -> str:
+    if Path("/kaggle/working").exists():
+        return "kaggle"
+    try:
+        import google.colab  # noqa: F401
+        return "colab"
+    except Exception:
+        return "local"
 
-props = torch.cuda.get_device_properties(0)
-cap = torch.cuda.get_device_capability(0)
-total_gb = props.total_memory / 1024**3
-print(f"device            : {props.name}")
-print(f"compute capability: {cap[0]}.{cap[1]}")
-print(f"total VRAM        : {total_gb:.2f} GiB")
-print(f"bf16 supported    : {torch.cuda.is_bf16_supported()}")
-print(f"torch             : {torch.__version__}  CUDA {torch.version.cuda}")
+PLATFORM = detect_platform()
+print(f"platform: {PLATFORM}")
 
-if cap[0] >= 8:
-    print("\n[!] This is not a T4 (Ampere+ detected). The study will still run, but "
-          "bf16 is available here and was NOT on the T4 these results are designed "
-          "for, so timings/numerics will differ from the documented Phase 2 setup.")
-if total_gb < 14:
-    print(f"\n[!] Only {total_gb:.1f} GiB VRAM. The 7B runs assume ~15 GiB (T4/V100). "
-          "Expect additional OOMs.")
+if PLATFORM == "kaggle":
+    # /kaggle/working persists between sessions when Settings -> Persistence is set
+    # to "Files only", which is what makes the resumable checkpointing work here.
+    OUT_DIR = Path("/kaggle/working/phase2_results")
+    print("Output -> /kaggle/working (persists if Persistence = 'Files only').")
+
+    # Model weights must NOT live in /kaggle/working: that directory has a ~20 GB
+    # output quota, and Qwen 3B (6.2 GB) + 7B (15.2 GB) = 21.4 GB would blow it and
+    # fail the commit. /kaggle/temp is scratch with far more room. The cost is that
+    # weights re-download on a resumed session -- bandwidth, not quota.
+    for scratch in ("/kaggle/temp", "/tmp"):
+        if Path(scratch).exists():
+            os.environ["HF_HOME"] = str(Path(scratch) / "hf_cache")
+            Path(os.environ["HF_HOME"]).mkdir(parents=True, exist_ok=True)
+            print("HF cache -> " + os.environ["HF_HOME"]
+                  + " (keeps weights out of the 20 GB output quota)")
+            break
+
+elif PLATFORM == "colab":
+    try:
+        from google.colab import drive
+        drive.mount("/content/drive")
+        OUT_DIR = Path("/content/drive/MyDrive/phase2_results")
+        print("Output -> Google Drive (survives disconnects).")
+    except Exception as e:
+        OUT_DIR = Path("/content/phase2_results")
+        print(f"Drive unavailable ({type(e).__name__}); using local storage.")
+        print("[!] Local storage is LOST on disconnect. Download results promptly.")
+else:
+    OUT_DIR = Path.cwd() / "phase2_results"
+    print(f"Not on Colab or Kaggle. Output -> {OUT_DIR}")
+
+OUT_DIR.mkdir(parents=True, exist_ok=True)
+(OUT_DIR / "runs").mkdir(exist_ok=True)
+(OUT_DIR / "logits").mkdir(exist_ok=True)
+print(f"output dir: {OUT_DIR}")
 """)
 
 # ===========================================================================
 code(r"""
-# === Step 2: pinned dependencies ============================================
+# === Step 2: verify the GPU is one this study is designed for ===============
+import subprocess
+print(subprocess.run(["nvidia-smi"], capture_output=True, text=True).stdout)
+
+import torch
+
+if not torch.cuda.is_available():
+    raise SystemExit(
+        "NO GPU ATTACHED.\n"
+        "  Kaggle: Settings -> Accelerator -> GPU P100 (or T4 x2)\n"
+        "  Colab : Runtime -> Change runtime type -> T4 GPU"
+    )
+
+props = torch.cuda.get_device_properties(0)
+cap = torch.cuda.get_device_capability(0)
+total_gb = props.total_memory / 1024**3
+GPU_NAME = props.name
+HAS_BF16 = torch.cuda.is_bf16_supported()
+
+print(f"device            : {GPU_NAME}")
+print(f"compute capability: {cap[0]}.{cap[1]}")
+print(f"total VRAM        : {total_gb:.2f} GiB")
+print(f"bf16 supported    : {HAS_BF16}")
+print(f"visible GPUs      : {torch.cuda.device_count()}")
+print(f"torch             : {torch.__version__}  CUDA {torch.version.cuda}")
+
+# The two GPUs this study is designed and documented for. Both are pre-Ampere and
+# therefore have no bf16, which is why the fp16 + GradScaler path is the right one.
+KNOWN = {"T4": "Turing 7.5, Colab/Kaggle", "P100": "Pascal 6.0, Kaggle"}
+matched = next((k for k in KNOWN if k in GPU_NAME), None)
+
+if matched:
+    print(f"\n[OK] Recognised target GPU: {matched} ({KNOWN[matched]}).")
+else:
+    print(f"\n[!] '{GPU_NAME}' is not one of the documented targets "
+          + ", ".join(KNOWN) + ".")
+    if HAS_BF16:
+        print("    This GPU HAS bf16, which the documented Phase 2 setup did not.")
+        print("    The run still uses fp16 for cross-run consistency, but timings")
+        print("    and numerics will not match the documented setup. Label any")
+        print("    results with this GPU name.")
+
+if total_gb < 14:
+    raise SystemExit(
+        f"Only {total_gb:.1f} GiB VRAM. Plain-LoRA 7B needs 15.2 GB of fp16 weights "
+        f"alone and 4-bit 7B needs ~5.4 GB plus activations. Use a P100 or T4 "
+        f"(>=15 GiB)."
+    )
+
+if torch.cuda.device_count() > 1:
+    print(f"\n[!] {torch.cuda.device_count()} GPUs visible (Kaggle 'T4 x2'?).")
+    print("    This notebook is single-GPU BY DESIGN and uses cuda:0 only.")
+    print("    Sharding across two GPUs would change the memory accounting and")
+    print("    break comparability with Phase 1 and with the P100 runs.")
+    torch.cuda.set_device(0)
+""")
+
+# ===========================================================================
+code(r"""
+# === Step 3: preflight — fail now, not in three hours =======================
+# Each check runs at the earliest point it possibly can. The bitsandbytes 4-bit
+# capability probe needs the pinned libraries, so it lives in a second preflight
+# cell after the install.
+import shutil
+import urllib.request
+
+failures = []
+
+# --- 1. GPU (re-asserted so this cell stands alone) --------------------------
+if not torch.cuda.is_available():
+    failures.append("No GPU attached.")
+
+# --- 2. internet -------------------------------------------------------------
+# Kaggle disables internet by DEFAULT. Without it, HuggingFace downloads fail --
+# often confusingly (hangs, or cryptic offline-cache errors) rather than with a
+# clean 'no network' message.
+try:
+    urllib.request.urlopen("https://huggingface.co/api/models/gpt2", timeout=20)
+    print("[OK] internet reachable (huggingface.co responded)")
+except Exception as e:
+    failures.append(
+        "NO INTERNET (" + type(e).__name__ + ": " + str(e) + ").\n"
+        "      Kaggle: Settings -> Internet -> On. Requires a phone-verified\n"
+        "      account (Kaggle profile -> Settings -> Phone Verification).\n"
+        "      Without it, every model and dataset download will fail."
+    )
+
+# --- 3. output directory writable -------------------------------------------
+try:
+    probe = OUT_DIR / ".write_probe"
+    probe.write_text("ok")
+    probe.unlink()
+    print(f"[OK] output dir writable: {OUT_DIR}")
+except Exception as e:
+    failures.append(f"OUTPUT DIR NOT WRITABLE: {OUT_DIR} ({type(e).__name__}: {e})")
+
+# --- 4. free disk for model weights -----------------------------------------
+cache_root = os.environ.get("HF_HOME") or str(Path.home() / ".cache")
+try:
+    free_gb = shutil.disk_usage(cache_root).free / 1024**3
+    need_gb = 24.0  # Qwen 3B (6.2) + 7B (15.2) + slack
+    flag = "OK" if free_gb >= need_gb else "!!"
+    print(f"[{flag}] free disk at {cache_root}: {free_gb:.1f} GiB "
+          f"(need ~{need_gb:.0f} GiB for both models)")
+    if free_gb < need_gb:
+        print("     [!] Tight. If the 7B download fails, re-run with only the 3B "
+              "entries in RUN_MATRIX.")
+except Exception as e:
+    print(f"[??] could not check disk at {cache_root}: {e}")
+
+if failures:
+    print("\n" + "!" * 70)
+    for f in failures:
+        print("  FAIL: " + f)
+    print("!" * 70)
+    raise SystemExit("Preflight failed - fix the above before running.")
+print("\nPreflight passed.")
+""")
+
+# ===========================================================================
+code(r"""
+# === Step 4: pinned dependencies ============================================
 # These are the EXACT versions Phase 1 ran on. Matching them is the same argument
 # that rules out Unsloth: if the library versions differ, memory and timing numbers
 # are not comparable across phases, and cross-scale comparison is the deliverable.
 #
-# We deliberately do NOT reinstall torch. Colab ships a working CUDA build and
-# replacing it is slow and a common source of broken CUDA here. Whatever torch
-# Colab provides is recorded in the manifest instead.
+# We deliberately do NOT reinstall torch. Both Colab and Kaggle ship a working
+# CUDA build, and replacing it is slow and a common source of broken CUDA on both.
+# Whatever torch the platform provides is recorded in the manifest instead.
 !pip -q install \
     "transformers==5.15.0" \
     "peft==0.20.0" \
@@ -165,34 +359,66 @@ for m in ("transformers", "peft", "bitsandbytes", "accelerate", "datasets"):
         print(f"{m:14s} {getattr(mod, '__version__', '?')}")
     except Exception as e:
         print(f"{m:14s} IMPORT FAILED: {e}")
-print("\nIf any import failed, do Runtime -> Restart session, then Run all again.")
+print("\nIf any import failed, restart and re-run:")
+print("  Kaggle: Run -> Restart & Clear Cell Outputs, then Run All")
+print("  Colab : Runtime -> Restart session, then Run all")
 """)
 
 # ===========================================================================
 code(r"""
-# === Step 3: mount Drive for crash-resilient output =========================
-from pathlib import Path
+# === Step 5: preflight part 2 — can this GPU actually do 4-bit? =============
+# THIS IS THE CHECK THAT MATTERS FOR P100.
+#
+# bitsandbytes documents compute capability >= 7.5 for its int8 paths, and the
+# P100 is Pascal 6.0. The 4-bit NF4 path is a dequantise-then-matmul kernel rather
+# than an int8 tensor-core path, so it is expected to work on Pascal -- but
+# "expected to" is not a basis for starting a 3-hour run. So test it directly:
+# build a real Linear4bit, move it to the GPU (which triggers quantisation), and
+# run a forward pass.
+#
+# If this fails on P100, switch the Kaggle accelerator to T4 x2 and re-run. The
+# LoRA runs would still work, but every QLoRA run -- half the study -- would not.
+import torch
+import bitsandbytes as bnb
 
-OUT_DIR = None
 try:
-    from google.colab import drive
-    drive.mount("/content/drive")
-    OUT_DIR = Path("/content/drive/MyDrive/phase2_results")
-    print("Using Google Drive for output (survives disconnects).")
+    lin = bnb.nn.Linear4bit(
+        256, 256, bias=False, compute_dtype=torch.float16, quant_type="nf4"
+    ).cuda()
+    x = torch.randn(4, 256, device="cuda", dtype=torch.float16)
+    y = lin(x)
+    assert torch.isfinite(y).all(), "4-bit forward produced non-finite values"
+    QLORA_SUPPORTED = True
+    print(f"[OK] bitsandbytes NF4 works on {GPU_NAME} "
+          f"(cc {torch.cuda.get_device_capability(0)}): output {tuple(y.shape)}, "
+          f"all finite, dtype {y.dtype}")
 except Exception as e:
-    OUT_DIR = Path("/content/phase2_results")
-    print(f"Drive unavailable ({type(e).__name__}). Falling back to local storage.")
-    print("[!] Local storage is LOST on disconnect. Download results promptly.")
+    QLORA_SUPPORTED = False
+    print("!" * 70)
+    print(f"bitsandbytes 4-bit FAILED on {GPU_NAME}: {type(e).__name__}: {e}")
+    print("!" * 70)
+    print("Every QLoRA run in the matrix would fail. Options:")
+    print("  1. Kaggle: Settings -> Accelerator -> T4 x2 (Turing 7.5), then re-run.")
+    print("  2. Colab : Runtime -> Change runtime type -> T4 GPU.")
+    print("  3. Or drop the 'qlora' entries from RUN_MATRIX and report LoRA only,")
+    print("     stating that QLoRA was untestable on this accelerator.")
+    raise SystemExit("4-bit unsupported on this GPU - see options above.")
 
-OUT_DIR.mkdir(parents=True, exist_ok=True)
-(OUT_DIR / "runs").mkdir(exist_ok=True)
-(OUT_DIR / "logits").mkdir(exist_ok=True)
-print(f"output dir: {OUT_DIR}")
+# fp16 autocast + GradScaler sanity: the training path both methods share, and the
+# one thing Phase 1's bf16 setup never had to worry about.
+scaler = torch.amp.GradScaler("cuda")
+w = torch.randn(64, 64, device="cuda", requires_grad=True)
+with torch.autocast("cuda", dtype=torch.float16):
+    loss = (w @ w.T).float().pow(2).mean()
+scaler.scale(loss).backward()
+assert torch.isfinite(w.grad).all(), "fp16 backward produced non-finite grads"
+print(f"[OK] fp16 autocast + GradScaler path works "
+      f"(initial scale {scaler.get_scale():.0f})")
 """)
 
 # ===========================================================================
 code(r'''
-# === Step 4: CONFIG — the only cell you might want to edit ==================
+# === Step 6: CONFIG — the only cell you might want to edit ==================
 
 # Model + dataset REVISION PINS. Names alone are not reproducible: repos get new
 # commits, and "Qwen2.5-3B-Instruct" in six months may not be these weights.
@@ -273,7 +499,7 @@ print(f"\nTest split unlocked: {TEST_SPLIT_UNLOCKED}")
 
 # ===========================================================================
 code(r'''
-# === Step 5: imports, determinism, and the memory tracker ===================
+# === Step 7: imports, determinism, and the memory tracker ===================
 import gc, hashlib, json, math, os, random, threading, time, traceback
 from dataclasses import dataclass, asdict
 
@@ -381,7 +607,7 @@ print("helpers ready")
 
 # ===========================================================================
 code(r'''
-# === Step 6: data — official splits, pinned revision, MC prompts ============
+# === Step 8: data — official splits, pinned revision, MC prompts ============
 from datasets import load_dataset
 
 def load_emotion():
@@ -457,7 +683,7 @@ print("data helpers ready")
 
 # ===========================================================================
 code(r'''
-# === Step 7: model construction — the ONLY place the methods differ =========
+# === Step 9: model construction — the ONLY place the methods differ =========
 from transformers import (AutoConfig, AutoModelForCausalLM, AutoTokenizer,
                           BitsAndBytesConfig)
 from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
@@ -530,16 +756,18 @@ def build_model(model_key, method):
                   **_dtype_kwarg(torch.float16))
 
     if method == "lora":
-        # Base weights fp16 and frozen. On a 16 GB T4 this is the binding
-        # constraint for 7B: 7.62 B x 2 bytes = 15.2 GB of weights alone.
+        # Base weights fp16 and frozen. On a 15-16 GB card (T4 or P100) this is
+        # the binding constraint for 7B: 7.62 B x 2 bytes = 15.2 GB of weights
+        # alone, before activations, gradients or the CUDA context.
         model = AutoModelForCausalLM.from_pretrained(spec["repo"], **common)
         model.cuda()
         model = get_peft_model(model, lora_config())
         base_desc = "fp16"
 
     elif method == "qlora":
-        # 4-bit NF4 storage, fp16 compute. compute_dtype MUST be fp16 on Turing:
-        # the T4 has no bf16, and asking for it silently degrades or errors.
+        # 4-bit NF4 storage, fp16 compute. compute_dtype MUST be fp16 here:
+        # neither the T4 (Turing 7.5) nor the P100 (Pascal 6.0) has bf16, so
+        # requesting it degrades or errors depending on the stack version.
         bnb = BitsAndBytesConfig(
             load_in_4bit=True,
             bnb_4bit_quant_type="nf4",
@@ -583,7 +811,7 @@ for k in MODELS:
 
 # ===========================================================================
 code(r'''
-# === Step 8: evaluation — label-token scoring, calibration, temperature =====
+# === Step 10: evaluation — label-token scoring, calibration, temperature =====
 
 def letter_token_ids(tokenizer):
     ids = []
@@ -750,7 +978,7 @@ print("evaluation helpers ready")
 
 # ===========================================================================
 code(r'''
-# === Step 9: training loop (shared by both methods) =========================
+# === Step 11: training loop (shared by both methods) =========================
 from torch.utils.data import DataLoader
 
 
@@ -863,7 +1091,7 @@ print("training loop ready")
 
 # ===========================================================================
 code(r'''
-# === Step 10: one complete run (resumable) ==================================
+# === Step 12: one complete run (resumable) ==================================
 
 def run_path(model_key, method, seed):
     return OUT_DIR / "runs" / f"{model_key}_{method}_seed{seed}.json"
@@ -903,11 +1131,16 @@ def do_run(model_key, method, seed, base_cache):
             "lora_targets": LORA_TARGETS,
         },
         "env": {
+            "platform": PLATFORM,
             "torch": torch.__version__,
             "gpu": torch.cuda.get_device_properties(0).name,
             "capability": list(torch.cuda.get_device_capability(0)),
+            "vram_gb": torch.cuda.get_device_properties(0).total_memory / 1024**3,
             "bf16_supported": torch.cuda.is_bf16_supported(),
-            "precision": "fp16 + GradScaler (T4 is Turing; no bf16)",
+            # Recorded per run so no memory or timing number is ever separated from
+            # the GPU that produced it. T4 and P100 are not comparable to each
+            # other on speed, and neither is comparable to Phase 1's Ampere/bf16.
+            "precision": "fp16 + GradScaler (no bf16 on Turing/Pascal)",
         },
         "status": "pending",
     }
@@ -1024,7 +1257,7 @@ print("runner ready")
 
 # ===========================================================================
 code(r'''
-# === Step 11: RUN EVERYTHING (resumable — safe to re-run after a disconnect)
+# === Step 13: RUN EVERYTHING (resumable — safe to re-run after a disconnect)
 results = []
 base_cache = {}
 t_start = time.time()
@@ -1052,7 +1285,7 @@ for r in results:
 
 # ===========================================================================
 code(r'''
-# === Step 12: VERIFY — recompute every metric from stored logits ============
+# === Step 14: VERIFY — recompute every metric from stored logits ============
 # Nothing in the writeup should be claim-only. This reloads the raw per-example
 # logits from disk, re-checks their SHA-256, and recomputes macro-F1 / ECE / NLL
 # from scratch, comparing against what the run recorded.
@@ -1136,7 +1369,7 @@ verify_all()
 
 # ===========================================================================
 code(r'''
-# === Step 13: build PHASE2_RESULTS.md =======================================
+# === Step 15: build PHASE2_RESULTS.md =======================================
 # This file is the hand-off: download it and give it to Claude Code to merge into
 # ARCHITECTURE.md. Every number in it came from the verified run records.
 
@@ -1153,9 +1386,22 @@ def build_report():
     env = next((r["env"] for r in recs if "env" in r), {})
     A("# Phase 2 results — modern-model scaling study\n")
     A(f"Hardware: **{env.get('gpu','?')}** (capability "
-      f"{'.'.join(map(str, env.get('capability', [])))}), "
+      f"{'.'.join(map(str, env.get('capability', [])))}, "
+      f"{env.get('vram_gb', 0):.1f} GiB), platform **{env.get('platform','?')}**, "
       f"bf16 supported: **{env.get('bf16_supported')}**. "
       f"torch {env.get('torch','?')}. Precision: {env.get('precision','?')}.\n")
+
+    # If runs came from different GPUs, say so loudly. Timings across T4 and P100
+    # are not comparable, and a seed-comparison group split across both is invalid.
+    gpus = sorted({r["env"]["gpu"] for r in recs if "env" in r})
+    if len(gpus) > 1:
+        A(f"\n> **[!] MIXED HARDWARE: {', '.join(gpus)}.** Timing numbers below are "
+          f"NOT comparable across runs, and any seed group split across GPUs is "
+          f"invalid. Per-run GPU is listed in the runs table. Re-run affected "
+          f"groups on a single GPU before drawing conclusions.\n")
+    A(f"\nAll timings below were produced on: **{', '.join(gpus)}**. "
+      f"Phase 1 numbers came from an RTX 3050 (Ampere, bf16) and are **not** "
+      f"comparable on speed; only memory and quality comparisons cross phases.\n")
     A(f"Dataset: `{DATASET['repo']}` config `{DATASET['config']}` "
       f"@ `{DATASET['revision']}` (official splits).\n")
     A("Stack: vanilla transformers + peft + bitsandbytes (**no Unsloth** — see "
@@ -1178,21 +1424,23 @@ def build_report():
 
     # --- per-run table -------------------------------------------------------
     A("\n## All runs\n")
-    A("| Run | Status | Trainable | % | Peak alloc | Peak reserved | Time | s/step "
-      "| fp16 skips | Test macro-F1 | Test ECE (uncal→cal) | T |")
-    A("|---|---|---|---|---|---|---|---|---|---|---|---|")
+    A("| Run | GPU | Status | Trainable | % | Peak alloc | Peak reserved | Time "
+      "| s/step | fp16 skips | Test macro-F1 | Test ECE (uncal→cal) | T |")
+    A("|---|---|---|---|---|---|---|---|---|---|---|---|---|")
     for r in recs:
         tag = f"{r['model_key']}/{r['method']}/s{r['seed']}"
+        gpu = r.get("env", {}).get("gpu", "?").replace("NVIDIA ", "")
         if r["status"] != "ok":
             m = r.get("memory_at_oom", {})
-            A(f"| `{tag}` | **{r['status'].upper()}** | -- | -- | "
+            A(f"| `{tag}` | {gpu} | **{r['status'].upper()}** | -- | -- | "
               f"{m.get('torch_allocated_peak_mb',0):.0f} MB | "
               f"{m.get('torch_reserved_peak_mb',0):.0f} MB | -- | -- | -- | -- | -- | -- |")
             continue
         mi, tm = r["model_info"], r["train_memory"]
         tu = r["tuned"].get("test_uncal", {})
         tc = r["tuned"].get("test_cal", {})
-        A(f"| `{tag}` | ok | {mi['trainable_params']:,} | {mi['trainable_pct']:.3f}% | "
+        A(f"| `{tag}` | {gpu} | ok | {mi['trainable_params']:,} | "
+          f"{mi['trainable_pct']:.3f}% | "
           f"{tm['torch_allocated_peak_mb']:.0f} MB | {tm['torch_reserved_peak_mb']:.0f} MB | "
           f"{r['train_time_s']/60:.1f} min | {r['steady_state_s_per_step']:.3f} | "
           f"{r['fp16_skipped_steps']}/{MAX_STEPS} | "
@@ -1280,22 +1528,45 @@ print(f"\n\n>>> Wrote {OUT_DIR / 'PHASE2_RESULTS.md'}")
 
 # ===========================================================================
 code(r'''
-# === Step 14: package everything for download ===============================
+# === Step 16: package everything for download ===============================
 import shutil
-archive = "/content/phase2_results"
+
+# Put the archive where each platform expects it. On Kaggle it MUST land in
+# /kaggle/working to appear in the version's Output tab; on Colab anywhere the
+# file browser can see it is fine.
+archive_dir = "/kaggle/working" if PLATFORM == "kaggle" else "/content"
+if not Path(archive_dir).exists():
+    archive_dir = str(Path.cwd())
+archive = str(Path(archive_dir) / "phase2_results")
+
 shutil.make_archive(archive, "zip", OUT_DIR)
-print(f"Created {archive}.zip")
-try:
-    from google.colab import files
-    files.download(f"{archive}.zip")
-except Exception as e:
-    print(f"(auto-download unavailable: {e}) — grab it from Drive or the Files pane.")
+size_mb = Path(archive + ".zip").stat().st_size / 1024**2
+print(f"Created {archive}.zip ({size_mb:.1f} MB)")
+
+if PLATFORM == "colab":
+    # Only Colab has files.download(); importing it on Kaggle would raise.
+    try:
+        from google.colab import files
+        files.download(archive + ".zip")
+    except Exception as e:
+        print(f"(auto-download unavailable: {e}) — grab it from Drive or the "
+              f"Files pane.)")
+elif PLATFORM == "kaggle":
+    print("\nOn Kaggle, retrieve it one of two ways:")
+    print("  - Interactive session: the Data panel on the right, under 'Output'.")
+    print("  - Committed run (Save & Run All): the version's 'Output' tab, where")
+    print("    every file in /kaggle/working is downloadable.")
+    print("\nFiles in /kaggle/working:")
+    for f in sorted(Path("/kaggle/working").glob("*")):
+        print(f"  {f.name}")
+else:
+    print(f"\nArchive written to {archive}.zip")
 ''')
 
 # ===========================================================================
 md(r"""
 ---
-## Step 15 — Hand the results back
+## Step 17 — Hand the results back
 
 1. Download `phase2_results.zip` (the previous cell attempts this automatically).
 2. Unzip it into your Phase 1 repo at `phase2_colab/results/`.
@@ -1311,10 +1582,14 @@ the verify cell.
 | Symptom | Cause | Fix |
 |---|---|---|
 | OOM on **7B + LoRA** | Expected — 15.2 GB of fp16 weights on a ~15 GB card | Nothing. This is a documented result. |
-| OOM on **7B + QLoRA** | Another process on the GPU, or a non-T4 with less VRAM | `Runtime -> Restart session`, re-run (finished runs are skipped) |
-| High `fp16 skips` (>5 %) | fp16 overflow — the T4 has no bf16 to fall back on | Report it; it is a real numerical finding, not a bug |
-| Disconnected mid-run | Colab free tier | Just re-run all cells; completed runs are skipped |
-| `import failed` after install | Colab needs a restart to pick up new versions | `Runtime -> Restart session`, then Run all |
+| OOM on **7B + QLoRA** | Another process on the GPU, or a card with <15 GiB | Restart the session and re-run (finished runs are skipped) |
+| High `fp16 skips` (>5 %) | fp16 overflow — neither T4 nor P100 has bf16 to fall back on | Report it; it is a real numerical finding, not a bug |
+| Disconnected mid-run | Colab free tier reclaims idle sessions | Re-run all cells; completed runs are skipped. Better: use Kaggle's *Save & Run All* |
+| `import failed` after install | Platform needs a restart to pick up new versions | Kaggle: *Run -> Restart & Clear Cell Outputs*. Colab: *Runtime -> Restart session* |
+| Preflight: **no internet** | Kaggle disables internet by default | *Settings -> Internet -> On* (needs a phone-verified account) |
+| Preflight: **4-bit unsupported** | bitsandbytes NF4 failed on this GPU | Switch Kaggle accelerator to **T4 x2**, or drop the `qlora` rows from `RUN_MATRIX` |
+| Results vanished between sessions | Kaggle persistence off | *Settings -> Persistence -> Files only*, then re-run |
+| Downloads fill the disk | HF cache landed in `/kaggle/working` (20 GB quota) | Step 1 redirects `HF_HOME` to `/kaggle/temp`; confirm it printed that line |
 """)
 
 # ===========================================================================

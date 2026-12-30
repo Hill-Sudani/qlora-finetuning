@@ -13,9 +13,9 @@ The design constraint is real, not decorative. The card has 4096 MB, but with th
 Windows desktop running **only ~3300 MB is free**, and the CUDA context takes
 another ~250-400 MB on top. Every sizing decision assumes a real budget of ~3.0 GB.
 
-**[Phase 2](#phase-2--modern-model-scaling-study-colab-t4) — Colab T4, 16 GB.**
-Designed, validated, **not yet run.** Extends the comparison to
-**Qwen2.5-3B / 7B**, giving four scale points (124 M → 355 M → 3 B → 7 B) to test
+**[Phase 2](#phase-2--modern-model-scaling-study-kaggle-or-colab) — Kaggle P100
+or Colab T4, ~16 GB.** Run on a Colab T4 in August 2026, except LoRA on 7B. Extends the comparison
+to **Qwen2.5-3B / 7B**, giving four scale points (124 M → 355 M → 3 B → 7 B) to test
 whether Phase 1's conclusions survive at modern scale — and adds 3-seed runs,
 commit-SHA pinning, hash-verified metrics, and calibration measurement.
 
@@ -33,6 +33,13 @@ by NVIDIA's CUDA sysmem-fallback. GPT-2 medium was worse: no error, just **28,14
 ms/step** against 681 ms/step for a run that fits — a **41x slowdown**. Hard-cap
 the allocator and both produce a real `torch.cuda.OutOfMemoryError`, exactly as
 `355M × 16 bytes = 5.68 GB` predicts.
+
+> **Evidence status:** the 5766 MB figure, the 681 ms/step baseline and both
+> `OutOfMemoryError` runs are recorded in `results/part2/*.json`. The **28,140
+> ms/step** figure is not — that run was killed after 20 minutes rather than
+> left to finish, so no JSON was written and it appears in no stored artifact.
+> Treat it as a logged observation of a run that was abandoned, not as a
+> reproducible measurement.
 
 **2. QLoRA lost to LoRA on every axis at this scale.** Slower on both models
 (+31 % and +67 % per step), slightly worse perplexity on both, and on GPT-2 small
@@ -73,9 +80,23 @@ is the most direct evidence in this project that it holds.
 | 32 | 1,179,648 | 0.939 % | 15.91 | **95.4 %** |
 | full FT | 124,439,808 | 100 % | 15.53 | 100 % |
 
+`% of full-FT gain` is measured in **log-loss space**, not on the perplexity
+column beside it: `(ln PPL_base − ln PPL_rank) / (ln PPL_base − ln PPL_full)`.
+That is the right basis, because validation loss is what training minimises and
+perplexity is its exponential. Recomputing the column straight from the PPL
+values gives 84.0 % for rank 1 instead of 80.0 % — a different question, not an
+arithmetic error. `% of model` is trainable parameters over the adapted model's
+total, which includes the adapter itself.
+
 **7. A 36x speed cliff from a batch-size change.** GPT-2 medium + LoRA: **179 ms**
 per micro-step at batch 1, **6427 ms** at batch 4. Same method, same model — one
 side of the VRAM ceiling, one side over it.
+
+> **Evidence status:** both numbers come from an ad-hoc benchmark run while
+> debugging why GPT-2 medium was slow, not from the orchestrated sweep. Neither
+> appears in `results/`, and no step timing in any stored log exceeds 1113 ms.
+> The cliff is real and it is why every GPT-2 medium run uses micro-batch 1, but
+> these two figures are an unrecorded one-off measurement.
 
 ---
 
@@ -129,7 +150,7 @@ vocabulary, and trains a 10.67M-parameter 6-layer transformer for 5000 iteration
 |---|---|
 | Wall-clock | **~9 min** |
 | Peak VRAM (torch allocated) | **~915 MB** |
-| Loss at iter 0 | ~4.30 (= `ln(65)`, i.e. uniform over the vocabulary) |
+| Loss at iter 0 | ~4.30 (just above `ln(65)` = 4.174, i.e. near-uniform over the vocabulary) |
 | Val loss at iter 1000 | ~1.62 |
 | Best val loss (~iter 2500) | **~1.46** |
 | Train loss at iter 5000 | ~0.91 |
@@ -225,9 +246,9 @@ something is wrong — check [Measurement caveats](#measurement-caveats) first.
 > depending on what else is using the GPU.
 
 > **Micro-batch 1 is required for GPT-2 medium.** At batch 4 it crosses the VRAM
-> ceiling and slows from 179 ms to 6427 ms per micro-step — a 36x cliff. The
-> effective batch stays 16 via gradient accumulation, so the optimisation is
-> unchanged.
+> ceiling and slows from 179 ms to 6427 ms per micro-step — a 36x cliff
+> (unrecorded ad-hoc benchmark; see finding 7). The effective batch stays 16 via
+> gradient accumulation, so the optimisation is unchanged.
 
 ### See full fine-tuning fail honestly
 
@@ -281,11 +302,25 @@ crashes.
 
 ---
 
-## Phase 2 — modern-model scaling study (Colab T4)
+## Phase 2 — modern-model scaling study (Kaggle or Colab)
 
-> **Status: designed and validated, NOT YET RUN.** Phase 2 needs a 16 GB T4, which
-> the Phase 1 machine does not have. No Phase 2 number appears in any document
-> until the notebook has produced it.
+> **Status: run on a Colab T4, 19 and 24 August 2026. Seven of eight runs are recorded.**
+> The missing one is LoRA on 7B, which was expected to run out of memory; no record of
+> it exists, so nothing is claimed about it.
+
+| Run (Tesla T4) | Seeds | Test macro-F1 | Peak allocated | Peak reserved | s/step |
+|---|---|---|---|---|---|
+| Qwen2.5-3B LoRA | 3 | 0.8404 ± 0.0008 | 10,203 ± 6 MB | 11,188 ± 362 MB | 1.856 |
+| Qwen2.5-3B QLoRA | 3 | 0.8283 ± 0.0171 | 5,076 ± 791 MB | 5,473 ± 796 MB | 3.664 |
+| Qwen2.5-7B QLoRA | 1 | 0.8615 | 11,076 MB | 11,482 MB | 7.107 |
+
+At 3B, QLoRA halved peak memory and took twice as long per step. The quality gap (0.012)
+is smaller than the seed-to-seed spread (pooled sd 0.017), so the two are statistically
+indistinguishable on this task. Values are mean ± sample sd over seeds 1337, 2024 and 7.
+Macro-F1 here does not compare with Phase 1's perplexity: the task is different.
+
+Full tables: [`PHASE2_RESULTS.md`](phase2_colab/results/PHASE2_RESULTS.md). Run records
+and raw logits sit beside it.
 
 Phase 1 concluded that QLoRA loses to LoRA on GPT-2 small, and blamed the
 **embedding fraction** — quantisation compresses only transformer blocks, and GPT-2
@@ -310,19 +345,45 @@ cannot both be right, which is what makes it worth running.
 
 (The compression column is arithmetic from published configs, not a measurement.)
 
+**Outcome: half tested.** QLoRA did win clearly on memory at 3B, as the hypothesis needs.
+The deciding comparison, 3B's advantage against 7B's, needs the missing 7B LoRA run.
+
 ### How to run it
 
-1. Open [`phase2_colab/Phase2_Scaling_Study.ipynb`](phase2_colab/Phase2_Scaling_Study.ipynb)
-   in Google Colab (`File -> Upload notebook`).
-2. `Runtime -> Change runtime type -> T4 GPU`.
-3. `Runtime -> Run all`. Approve the Drive mount when prompted.
-4. Wait ~2.5-3.5 h. **It is resumable** — every run writes to Drive as it finishes,
-   and re-running skips completed work, so a Colab disconnect costs you one run at
-   most.
-5. Download `phase2_results.zip`, unzip to `phase2_colab/results/`, and ask Claude
-   Code to merge `PHASE2_RESULTS.md` into `ARCHITECTURE.md`.
+One notebook — [`phase2_colab/Phase2_Scaling_Study.ipynb`](phase2_colab/Phase2_Scaling_Study.ipynb)
+— runs on **both Kaggle and Colab**. It detects the platform and adapts the output
+directory, Drive mount, HF cache location and result packaging automatically. Full
+instructions: **[`phase2_colab/SETUP.md`](phase2_colab/SETUP.md)**.
+
+**Kaggle is recommended**, because the run takes 2.5-3.5 h and Colab's free tier
+kills idle sessions — so a Colab run has to be supervised the whole way. Kaggle
+allows up to 12 h and genuine background execution.
+
+| | Kaggle | Colab (free) |
+|---|---|---|
+| GPU | P100 16 GB (or T4 x2) | T4 15 GB |
+| **Unattended** | **yes** — *Save & Run All (Commit)*, close the browser | **no** — must stay open |
+| Persistence | `/kaggle/working` (set Persistence = *Files only*) | Google Drive |
+| Internet | **off by default — must be enabled** | on |
+
+**Kaggle, in short:** upload the notebook → *Settings*: Accelerator **GPU P100**,
+Internet **On** (needs phone verification), Persistence **Files only** → *Save
+Version → Save & Run All (Commit)*.
+
+**Colab, in short:** upload → *Runtime → Change runtime type → T4 GPU* → *Run all*
+→ approve the Drive mount → **leave the tab open**.
+
+Either way it is **resumable** — every run writes results as it finishes and
+re-running skips completed work, so a disconnect costs at most one run. Afterwards,
+unzip `phase2_results.zip` into `phase2_colab/results/` and ask Claude Code to merge
+`PHASE2_RESULTS.md` into `ARCHITECTURE.md`.
 
 Nothing needs editing — all knobs are in one CONFIG cell.
+
+The notebook preflights before doing any real work, and fails with actionable
+messages on: no GPU, GPU under 14 GiB, no internet (Kaggle default), unwritable
+output dir, insufficient disk, and — the one that matters for the P100 —
+**whether bitsandbytes 4-bit actually works on the attached GPU.**
 
 ### What it does differently from Phase 1
 
@@ -332,7 +393,7 @@ Nothing needs editing — all knobs are in one CONFIG cell.
 | Versioning | library versions | **+ model & dataset commit SHAs** |
 | Metric provenance | numbers in JSON | **+ raw logits on disk, SHA-256, `verify` recomputes everything** |
 | Calibration | not measured | **ECE before/after, temperature fitted on validation only** |
-| Precision | bf16 (Ampere) | **fp16 + GradScaler** (T4 is Turing — no bf16) |
+| Precision | bf16 (Ampere) | **fp16 + GradScaler** (neither T4 nor P100 has bf16) |
 | Task | instruction tuning, perplexity | 6-class emotion, **macro-F1** (classes are 9.4x imbalanced) |
 
 If the LoRA-vs-QLoRA gap at 3B is smaller than the seed spread, the notebook
@@ -372,9 +433,10 @@ scripts/
   verify.py           Self-checks for every claim this project makes.
 
 phase2_colab/
-  Phase2_Scaling_Study.ipynb   Standalone Colab notebook (the Phase 2 deliverable).
+  Phase2_Scaling_Study.ipynb   Standalone notebook, runs on Kaggle OR Colab.
+  SETUP.md                     Per-platform setup, preflight, comparability notes.
   build_notebook.py            Generates the .ipynb, so it can be diffed as source.
-  results/                     Where you unzip the Colab output.
+  results/                     Phase 2 output: PHASE2_RESULTS.md, runs/, logits/.
 
 results/
   part1/              Loss curve, samples, induction probe output.
@@ -406,7 +468,7 @@ Run one at a time with e.g. `scripts\verify.py memory`.
 ## What to read first
 
 - **[ARCHITECTURE.md](ARCHITECTURE.md)** — the LoRA derivation, what NF4 and double
-  quantisation actually do, the results table with honest analysis, and 28
+  quantisation actually do, the results table with honest analysis, and 40
   interview questions with model answers.
 - `results/part2/COMPARISON.md` — auto-generated tables and side-by-side generations.
 - `results/part1/samples.md` — watch a model learn English from nothing.

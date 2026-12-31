@@ -432,7 +432,7 @@ capacity to recover the small capability lost to quantisation.
 
 ### What QLoRA costs
 
-- **Speed.** Dequantisation is real work on every forward and backward matmul.
+- **Speed.** Unpacking the weights is real work on every forward and backward matmul.
   QLoRA is typically *slower per step* than plain LoRA despite using less memory.
 - **A small quality floor** from the residual quantisation error.
 - **Complexity**, and a hard dependency on `bitsandbytes` kernels.
@@ -671,7 +671,8 @@ everything except `r` (with `α = 2r` throughout):
 ("% of full-FT gain recovered" is measured in loss, not perplexity, since loss is
 the quantity being optimised: `(loss_base − loss_method) / (loss_base − loss_full)`.)
 
-**This is the clearest single result in the project.**
+One task, one seed, one learning rate per method, and the full fine-tuning in the last
+row only finished by paging. Within those limits:
 
 - **Rank 1 — a single direction per weight matrix, 36,864 parameters, 0.03 % of the
   model — recovers 80 % of what full fine-tuning achieves.** A rank-1 update is the
@@ -683,18 +684,18 @@ the quantity being optimised: `(loss_base − loss_method) / (loss_base − loss
   recovered gain, while 8 → 32 buys only 4.9 points for **4x** the parameters.
   Each doubling of `r` past 8 yields roughly 2-3 points.
 
-This is exactly the shape the intrinsic-dimensionality hypothesis predicts. If the
-useful update genuinely needed full rank, rank 1 would be catastrophic and the
-curve would rise roughly linearly in `r`. Instead it saturates almost immediately,
-which is what "the singular value spectrum of `ΔW` decays fast" looks like when you
-measure it end-to-end instead of inspecting the matrix.
+This is the shape the intrinsic-dimensionality hypothesis predicts: if the useful update
+needed full rank, rank 1 should do badly. It is indirect evidence. The singular values of
+the full fine-tuning update were not inspected, because those weights were not kept, and
+rank 1 in every layer is still 12 separate directions.
 
 > **Do not read the `s/step` column for these runs.** The ablation ran while the
 > desktop's VRAM baseline had drifted upward, so several runs were intermittently
 > paging: r=1 recorded 5.38 s/step and r=4 recorded 1.52 s/step, which is a memory
 > artefact and not a property of rank (rank barely affects compute — the adapter
-> matmuls are tiny next to the frozen base). The r=8 figure of 0.322 s/step is the
-> one measured under clean conditions. **The quality numbers are unaffected**, since
+> matmuls are tiny next to the frozen base). The r=1 run started with only 2068 MB free,
+> the others with 3306 MB. The r=8 figure of 0.322 s/step is the fastest, but that run
+> also reserved more than was free (4036 MB), so it isn't clean either. **The quality numbers are unaffected**, since
 > validation loss does not depend on how fast the steps ran.
 
 ### Part 2 — GPT-2 medium (355 M)
@@ -734,7 +735,8 @@ difference between them is a trap.
 
 **With Windows' CUDA system-memory fallback active (the default):** no error at
 all. The run proceeds at **28,140 ms per step**, against 681 ms/step for the same
-method on a model that fits — a **41x slowdown**, projecting to ~2.4 hours for 300
+method on GPT-2 small, which is a third the size and was itself paging — **41x slower**
+(seen before the run was stopped, not saved in any file), projecting to ~2.4 hours for 300
 steps. It was killed after 20 minutes. Nothing in the output says "you are out of
 memory"; it just crawls.
 
@@ -770,13 +772,14 @@ While debugging why GPT-2 medium was inexplicably slow, an isolated benchmark
 | GPT-2 medium + LoRA, batch 1 | **179 ms** | 3472 MB |
 | GPT-2 medium + LoRA, batch 4 | **6427 ms** | 4096 MB (saturated) |
 
-A **36x slowdown from a batch-size change**, with no algorithmic difference
-whatsoever. Crossing the VRAM ceiling converts a compute-bound job into a
+**36x longer for 4x the data**, so about 9x slower per example, with no algorithmic
+difference. (A one-off benchmark; its output was not saved.) Crossing the VRAM ceiling converts a compute-bound job into a
 PCIe-bound one. The signature to watch for is **high memory + low GPU utilisation**
 (29 % here) + step times an order of magnitude off.
 
-This is why every timing comparison in this document is checked to be on the same
-side of that cliff, and it is the reason the GPT-2 medium runs use micro-batch 1.
+This is the reason the GPT-2 medium runs use micro-batch 1. The GPT-2 small runs did not
+stay on the safe side of that cliff: they reserved more than was free, so their step times
+are not a clean comparison.
 
 ### Induction-head preservation
 
@@ -796,9 +799,9 @@ Two findings, one of which contradicts my prior:
 
 **1. The hypothesis that LoRA preserves circuits better than full fine-tuning was
 not confirmed.** All three methods left the induction heads intact — every one
-slightly *increased* induction strength, and ICL scores moved by less than 1 %.
-Full fine-tuning, which had the most freedom to cause damage, caused the least
-(0.9308 → 0.9645).
+slightly *increased* the strongest head's score, and ICL scores moved by less than 1 %.
+Full fine-tuning, which had the most freedom, also moved it the most on GPT-2 small
+(+0.034, against +0.021 for LoRA and +0.027 for QLoRA), but upwards.
 
 The honest reading is that **300 steps at LR 2e-5 on 2000 examples is simply not
 enough training to damage anything**, so the experiment does not discriminate
@@ -833,10 +836,34 @@ Same prompt, greedy decoding, identical settings:
 | `gpt2-medium_lora` | *"The sky blue is a color that is associated with the sun, the moon, and the stars."* (**stops**) |
 | `gpt2-medium_qlora` | *"The sky blue sky is due to the sun's energy being absorbed by the atmosphere."* (**stops**, and is at least gesturing at physics) |
 
-**What fine-tuning actually bought: format, not knowledge.** Every tuned model
-learned to answer after the marker and, crucially, to **emit EOS and stop** — the
-base model never stops. That behavioural change is real, it is what the 41 % drop
-in perplexity is mostly measuring, and it is worth having.
+This prompt flatters them. Over all five sample prompts, answers that ended by
+themselves before the 100-token limit:
+
+| Run | Stopped by itself |
+|---|---|
+| `gpt2_base` | 0 of 5 |
+| `gpt2_full` | 4 of 5 |
+| `gpt2_lora` | 3 of 5 |
+| `gpt2_qlora` | 3 of 5 |
+| `gpt2-medium_base` | 0 of 5 |
+| `gpt2-medium_lora` | 5 of 5 |
+| `gpt2-medium_qlora` | 5 of 5 |
+
+**What fine-tuning actually bought: format, not knowledge.** The base models never
+stopped; the tuned ones often do, and the medium ones always did here. The others got
+stuck repeating a line. Splitting the loss by token
+([`loss_share.py`](part2_finetuning/loss_share.py)) shows how much of the gain is format:
+
+| Run | First token of the answer | Stop token | All other tokens |
+|---|---|---|---|
+| `gpt2_lora` | 50 % | 15 % | 35 % |
+| `gpt2_qlora` | 53 % | 16 % | 31 % |
+| `gpt2-medium_lora` | 62 % | 21 % | 17 % |
+| `gpt2-medium_qlora` | 66 % | 22 % | 12 % |
+
+The first and last token of each answer are 4 % of the scored tokens and 65-88 % of the
+gain. That behavioural change is real and worth having, but perplexity mostly measures it,
+not better answers. Full fine-tuning is missing because its weights were not kept.
 
 **None of them learned the answer.** Not one mentions Rayleigh scattering. The
 correct summary is: *300 steps of instruction tuning on 2000 examples taught
@@ -875,10 +902,11 @@ memory on a 4096 MB card.
 | Checkpoint size | ~500 MB | **1.1 MB** | **440x smaller** |
 | Perplexity | 15.53 | 16.34 | 5.2 % worse |
 
-**2x faster is the underrated number.** Most explanations of LoRA focus on memory,
-but the speedup is large and comes from two places: no gradient computation for
-124M frozen weights, and no AdamW moment updates for them either. On a small GPU
-where you are iterating, halving the loop time matters as much as fitting.
+**Don't read the 2.0x as a property of LoRA.** The full fine-tuning run needed 5766 MB
+on this card and was paging, and LoRA was near the limit too. LoRA does save the gradients
+of 124M frozen weights and their AdamW updates, but how much time that saves when both
+fit was not measured. What was measured is the practical case: on this card, LoRA took
+half as long.
 
 The 440x smaller checkpoint is the deployment argument. 100 task-specific variants
 of GPT-2 small = 50 GB of full checkpoints, or 500 MB of base plus 110 MB of
@@ -892,18 +920,30 @@ This is the result I most expected to go the other way.
 |---|---|---|
 | LoRA — peak allocated | **1699 MB** | 1379 MB |
 | QLoRA — peak allocated | 1838 MB (**worse**) | **1220 MB** (better) |
-| LoRA — s/step | **0.322** | **2.216** |
-| QLoRA — s/step | 0.422 (**+31 %**) | 3.706 (**+67 %**) |
+| LoRA — s/step in the study | 0.322 (paging) | **2.216** |
+| QLoRA — s/step in the study | 0.422 (paging) | 3.706 (**+67 %**) |
 | LoRA — PPL | **16.34** | **12.74** |
 | QLoRA — PPL | 16.83 (worse) | 13.03 (worse) |
 
 **QLoRA was slower on both models and worse on quality on both.** On GPT-2 small it
 also used *more* memory, which sounds impossible for a 4-bit method.
 
-(The medium-model speed penalty measured +35 % on one run and +67 % on a repeat —
-see the timing-variance note above. The sign is robust; the magnitude is not.)
+**Speed: the 4-bit blocks cause it.** The study's own times can't show this: both small
+runs were paging, and the medium penalty was +35 % on one run and +67 % on a repeat. So
+[`slowdown_cause.py`](part2_finetuning/slowdown_cause.py) measured it again with memory to
+spare, switching on one difference at a time, on the same batches, three times each:
 
-The explanation is embedding fraction. Quantisation only applies to the transformer
+| ms per micro-step (mean of 3 runs) | LoRA | + fp32 upcast only | + 4-bit blocks only | QLoRA (both) | QLoRA slower by |
+|---|---|---|---|---|---|
+| gpt2 | 56 | 53 | 75 | 76 | +35 % |
+| gpt2-medium | 96 | 99 | 146 | 144 | +49 % |
+
+The fp32 upcast costs nothing measurable; the 4-bit blocks account for the whole
+penalty. Unpacking every matrix twice, once forward and once backward, takes
+12 ms on GPT-2 small and 26 ms on GPT-2 medium, out of 20 and 47 ms extra. What
+the rest is (for example more and smaller GPU calls) was not broken down.
+
+**Memory: the embedding fraction.** Quantisation only applies to the transformer
 block weights; embeddings and the LM head are not quantised, and
 `prepare_model_for_kbit_training` additionally upcasts LayerNorms and the head to
 **fp32**.
@@ -917,14 +957,13 @@ block weights; embeddings and the LM head are not quantised, and
 On GPT-2 small, nearly a third of the model is un-quantisable, and the fp32 upcast
 of a 38.6 M-parameter tied head costs more than 4-bit saves on the blocks — so
 QLoRA comes out behind. On GPT-2 medium, only 15 % is un-quantisable and QLoRA
-wins on memory as advertised (1220 MB vs 1379 MB), while still paying the ~35 %
-dequantisation tax on speed.
+wins on memory as advertised (1220 MB vs 1379 MB), while still being slower.
 
 **The honest generalisation:** QLoRA's benefit scales with the fraction of your
 model that is quantisable transformer blocks. It is designed for 7B-70B models
 where embeddings are a rounding error and the base model *cannot* fit in bf16 at
 all. At 124M-355M on GPT-2's architecture, it solves a problem you do not have and
-charges you 31-35 % of your throughput for it.
+makes each step 35-49 % longer.
 
 **If your model fits in bf16, use LoRA.** That is what these numbers say, and it is
 the opposite of the impression you would get from the QLoRA paper's headline
@@ -933,15 +972,12 @@ result — which is about 65B models, where the calculus is completely different
 ### 3b. The low-rank hypothesis held up under direct test
 
 The [rank ablation](#rank-ablation--testing-the-low-rank-claim-directly) is the
-cleanest confirmation in the project: **rank 1 recovers 80 % of full fine-tuning's
+closest this project comes to testing it: **rank 1 recovers 80 % of full fine-tuning's
 gain with 0.03 % of the parameters**, and the curve saturates so fast that rank 32
 (0.94 %) reaches 95.4 %.
 
-If the useful update needed full rank, quality would scale roughly linearly in `r`
-and rank 1 would be useless. It does not, and it is not. This is the
-intrinsic-dimensionality claim, measured end-to-end rather than asserted — and it
-is worth noting it is one of the few claims in the LoRA literature that a 4 GB
-laptop can verify independently.
+That is what the hypothesis predicts. It is one task and one seed, compared with a full
+fine-tuning run at a single learning rate, so it supports the claim and does not settle it.
 
 ### 4. The strongest practical result: scale beats method
 
@@ -951,8 +987,10 @@ laptop can verify independently.
 | GPT-2 medium, **LoRA** | **12.74** |
 
 **Fine-tuning a 3x larger model with 0.22 % of its parameters beat fully
-fine-tuning a smaller model** — on the same 4 GB card, on the same task, in
-comparable wall-clock (6.1 min vs 3.6 min for twice as many parameters).
+fine-tuning a smaller model** — on the same 4 GB card and the same task, though it took
+longer (6.1 min against 3.6), and the full fine-tuning did not really fit. The untuned
+medium model already scores 17.92 against 26.40, so most of the lead was there before
+any training.
 
 This is the practical argument for parameter-efficient methods, stated the right
 way round. It is not "LoRA is a cheaper way to do what full fine-tuning does". It
@@ -978,8 +1016,8 @@ assistant at this scale.
 | Situation | Use | Why |
 |---|---|---|
 | Base fits in bf16, want max quality, have VRAM | **Full FT** | Best perplexity — 5 % better than LoRA here |
-| Base fits in bf16, limited VRAM or fast iteration | **LoRA** | 2x faster, 2.2x less memory, ~5 % quality cost |
-| Base does **not** fit in bf16 | **QLoRA** | The only option; pay ~35 % speed for it |
+| Base fits in bf16, limited VRAM or fast iteration | **LoRA** | 2.2x less memory, ~5 % quality cost |
+| Base does **not** fit in bf16 | **QLoRA** | The only option; each step took 35-49 % longer here, and twice as long at 3B |
 | Many tasks, one base model | **LoRA/QLoRA** | 1-3 MB adapters, hot-swappable |
 | Small model (<1 B) that already fits | **Not QLoRA** | Measured *worse* on memory, speed and quality |
 | You can afford a bigger base model via PEFT | **Bigger base + LoRA** | Scale beat method by a wide margin |
@@ -1138,7 +1176,8 @@ bitsandbytes* as much as *QLoRA versus LoRA*, and the cross-scale comparison —
 only reason this phase exists — would be meaningless.
 
 **When the measurement is the deliverable, consistency beats speed.** The same
-logic pins library versions to Phase 1's exact set.
+logic pins the library versions to Phase 1's set, except PyTorch: Colab supplied 2.11.0,
+Phase 1 used 2.13.0.
 
 ### fp16 versus Phase 1's bf16 — a real numerical difference
 
@@ -1394,7 +1433,9 @@ gradient checkpointing (helps activations only, not the 5.68 GB).
 
 ### 8. Why is QLoRA often *slower* than LoRA despite using less memory?
 
-Because dequantisation is real work that plain LoRA does not do.
+Because its 4-bit layers do work that plain LoRA does not. Measured here: turning on
+4-bit blocks alone reproduces the whole slowdown, and the fp32 upcast alone none of it.
+Unpacking the weights takes 12 ms on GPT-2 small and 26 ms on GPT-2 medium, out of 20 and 47 ms extra.
 
 Every forward matmul on a quantised layer must first reconstruct bf16 weights from
 NF4 storage: read `uint8`, unpack two 4-bit values, look up the NF4 level, multiply
@@ -1402,9 +1443,8 @@ by the block scale (and with double quantisation, first dequantise the scale
 itself). Then the same weights are needed again in the backward pass for
 `∂L/∂x = W_deqᵀ ∂L/∂h`.
 
-So you pay a dequantisation kernel per matmul per direction, and it is largely
-memory-bandwidth-bound overhead added to an operation that was already
-bandwidth-bound at small batch.
+So you pay for unpacking once per matrix and direction. Its cost doesn't depend on the
+batch size, so it should weigh less with larger batches; that was not tested here.
 
 **This is the central trade:** QLoRA buys memory with time. Choose it when the
 model does not fit otherwise; choose plain LoRA when it does.
@@ -2072,7 +2112,7 @@ with vanilla `transformers + peft + bitsandbytes`. Change the implementation and
 the new points measure "Unsloth vs bitsandbytes" as much as "QLoRA vs LoRA" — the
 cross-scale comparison, which is the entire deliverable, becomes uninterpretable.
 
-The same reasoning pins library *versions* to Phase 1's exact set, and it is why
+The same reasoning pins library *versions* to Phase 1's set (except PyTorch), and it is why
 Phase 1 kept one shared training loop with the methods differing in exactly one
 function.
 
@@ -2224,7 +2264,7 @@ hard ceiling.
 
 **10. That timing comparisons are not contaminated by the memory cliff.**
 Verified here: GPT-2 medium + LoRA runs at **179 ms** per micro-step at batch 1 and
-**6427 ms** at batch 4 — a 36x cliff caused purely by crossing the VRAM ceiling,
+**6427 ms** at batch 4 — about 9x slower per example, caused by crossing the VRAM ceiling,
 not by anything about the method. Always confirm two configurations are on the
 same side of that cliff before comparing their speed.
 

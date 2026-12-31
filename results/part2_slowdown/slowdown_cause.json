@@ -1,0 +1,476 @@
+{
+  "warmup": 15,
+  "measured": 80,
+  "runs": [
+    {
+      "model": "gpt2",
+      "micro_batch": 2,
+      "variant": "lora",
+      "ms_per_micro_step": 55.38181625233847,
+      "median_ms": 52.297549991635606,
+      "mean_loss": 3.0697895288467407,
+      "frozen_tensors_by_dtype": {
+        "bfloat16": 148
+      },
+      "peak_allocated_mb": 878.73486328125,
+      "peak_reserved_mb": 1464.0,
+      "free_mb_at_start": 3305.7000007629395,
+      "repeat": 0
+    },
+    {
+      "model": "gpt2",
+      "micro_batch": 2,
+      "variant": "lora_fp32",
+      "ms_per_micro_step": 52.10214249964338,
+      "median_ms": 49.381199991330504,
+      "mean_loss": 3.077057833969593,
+      "frozen_tensors_by_dtype": {
+        "float32": 100,
+        "bfloat16": 48
+      },
+      "peak_allocated_mb": 1028.48193359375,
+      "peak_reserved_mb": 1598.0,
+      "free_mb_at_start": 3305.7000007629395,
+      "repeat": 0
+    },
+    {
+      "model": "gpt2",
+      "micro_batch": 2,
+      "variant": "nf4",
+      "ms_per_micro_step": 76.96761124825571,
+      "median_ms": 72.09109998075292,
+      "mean_loss": 3.205379033088684,
+      "frozen_tensors_by_dtype": {
+        "bfloat16": 100,
+        "nf4": 48
+      },
+      "peak_allocated_mb": 771.3193359375,
+      "peak_reserved_mb": 1410.0,
+      "free_mb_at_start": 3305.7000007629395,
+      "dequantise_all_once_ms": 5.993400001898408,
+      "quantised_matrices": 48,
+      "repeat": 0
+    },
+    {
+      "model": "gpt2",
+      "micro_batch": 2,
+      "variant": "qlora",
+      "ms_per_micro_step": 79.61159375408897,
+      "median_ms": 79.84039999428205,
+      "mean_loss": 3.1963936537504196,
+      "frozen_tensors_by_dtype": {
+        "float32": 100,
+        "nf4": 48
+      },
+      "peak_allocated_mb": 916.56298828125,
+      "peak_reserved_mb": 1568.0,
+      "free_mb_at_start": 3305.7000007629395,
+      "dequantise_all_once_ms": 6.103800027631223,
+      "quantised_matrices": 48,
+      "repeat": 0
+    },
+    {
+      "model": "gpt2-medium",
+      "micro_batch": 1,
+      "variant": "lora",
+      "ms_per_micro_step": 94.22431374696316,
+      "median_ms": 93.29015002003871,
+      "mean_loss": 2.702206485718489,
+      "frozen_tensors_by_dtype": {
+        "bfloat16": 292
+      },
+      "peak_allocated_mb": 1216.5634765625,
+      "peak_reserved_mb": 1376.0,
+      "free_mb_at_start": 3305.7000007629395,
+      "repeat": 0
+    },
+    {
+      "model": "gpt2-medium",
+      "micro_batch": 1,
+      "variant": "lora_fp32",
+      "ms_per_micro_step": 97.53973124898039,
+      "median_ms": 92.55755000049248,
+      "mean_loss": 2.7185626961290836,
+      "frozen_tensors_by_dtype": {
+        "float32": 196,
+        "bfloat16": 96
+      },
+      "peak_allocated_mb": 1415.5341796875,
+      "peak_reserved_mb": 1496.0,
+      "free_mb_at_start": 3305.7000007629395,
+      "repeat": 0
+    },
+    {
+      "model": "gpt2-medium",
+      "micro_batch": 1,
+      "variant": "nf4",
+      "ms_per_micro_step": 161.28790624279645,
+      "median_ms": 150.33455000957474,
+      "mean_loss": 2.7557546600699423,
+      "frozen_tensors_by_dtype": {
+        "bfloat16": 196,
+        "nf4": 96
+      },
+      "peak_allocated_mb": 828.51025390625,
+      "peak_reserved_mb": 880.0,
+      "free_mb_at_start": 3305.7000007629395,
+      "dequantise_all_once_ms": 12.076999992132187,
+      "quantised_matrices": 96,
+      "repeat": 0
+    },
+    {
+      "model": "gpt2-medium",
+      "micro_batch": 1,
+      "variant": "qlora",
+      "ms_per_micro_step": 138.4688062549685,
+      "median_ms": 136.11994998063892,
+      "mean_loss": 2.759510887414217,
+      "frozen_tensors_by_dtype": {
+        "float32": 196,
+        "nf4": 96
+      },
+      "peak_allocated_mb": 1027.08056640625,
+      "peak_reserved_mb": 1112.0,
+      "free_mb_at_start": 3305.7000007629395,
+      "dequantise_all_once_ms": 14.191299967933446,
+      "quantised_matrices": 96,
+      "repeat": 0
+    },
+    {
+      "model": "gpt2",
+      "micro_batch": 2,
+      "variant": "lora_fp32",
+      "ms_per_micro_step": 52.35999375072424,
+      "median_ms": 51.06819997308776,
+      "mean_loss": 3.07514024823904,
+      "frozen_tensors_by_dtype": {
+        "float32": 100,
+        "bfloat16": 48
+      },
+      "peak_allocated_mb": 1028.48193359375,
+      "peak_reserved_mb": 1598.0,
+      "free_mb_at_start": 3305.7000007629395,
+      "repeat": 1
+    },
+    {
+      "model": "gpt2",
+      "micro_batch": 2,
+      "variant": "nf4",
+      "ms_per_micro_step": 71.75548125014757,
+      "median_ms": 69.94380001560785,
+      "mean_loss": 3.205379033088684,
+      "frozen_tensors_by_dtype": {
+        "bfloat16": 100,
+        "nf4": 48
+      },
+      "peak_allocated_mb": 771.3193359375,
+      "peak_reserved_mb": 1410.0,
+      "free_mb_at_start": 3305.7000007629395,
+      "dequantise_all_once_ms": 6.273399980273098,
+      "quantised_matrices": 48,
+      "repeat": 1
+    },
+    {
+      "model": "gpt2",
+      "micro_batch": 2,
+      "variant": "qlora",
+      "ms_per_micro_step": 74.44123750101426,
+      "median_ms": 71.66029998916201,
+      "mean_loss": 3.1963936537504196,
+      "frozen_tensors_by_dtype": {
+        "float32": 100,
+        "nf4": 48
+      },
+      "peak_allocated_mb": 916.56298828125,
+      "peak_reserved_mb": 1568.0,
+      "free_mb_at_start": 3305.7000007629395,
+      "dequantise_all_once_ms": 6.087199959438294,
+      "quantised_matrices": 48,
+      "repeat": 1
+    },
+    {
+      "model": "gpt2",
+      "micro_batch": 2,
+      "variant": "lora",
+      "ms_per_micro_step": 54.03913249829202,
+      "median_ms": 51.28605000209063,
+      "mean_loss": 3.0697895288467407,
+      "frozen_tensors_by_dtype": {
+        "bfloat16": 148
+      },
+      "peak_allocated_mb": 878.73486328125,
+      "peak_reserved_mb": 1464.0,
+      "free_mb_at_start": 3305.7000007629395,
+      "repeat": 1
+    },
+    {
+      "model": "gpt2-medium",
+      "micro_batch": 1,
+      "variant": "lora_fp32",
+      "ms_per_micro_step": 95.55269999909797,
+      "median_ms": 94.0480999997817,
+      "mean_loss": 2.7185626961290836,
+      "frozen_tensors_by_dtype": {
+        "float32": 196,
+        "bfloat16": 96
+      },
+      "peak_allocated_mb": 1415.5341796875,
+      "peak_reserved_mb": 1496.0,
+      "free_mb_at_start": 3305.7000007629395,
+      "repeat": 1
+    },
+    {
+      "model": "gpt2-medium",
+      "micro_batch": 1,
+      "variant": "nf4",
+      "ms_per_micro_step": 140.8401787521143,
+      "median_ms": 138.42070000828244,
+      "mean_loss": 2.7557546600699423,
+      "frozen_tensors_by_dtype": {
+        "bfloat16": 196,
+        "nf4": 96
+      },
+      "peak_allocated_mb": 828.51025390625,
+      "peak_reserved_mb": 880.0,
+      "free_mb_at_start": 3305.7000007629395,
+      "dequantise_all_once_ms": 11.796300008427352,
+      "quantised_matrices": 96,
+      "repeat": 1
+    },
+    {
+      "model": "gpt2-medium",
+      "micro_batch": 1,
+      "variant": "qlora",
+      "ms_per_micro_step": 138.85339249536628,
+      "median_ms": 135.25145000312477,
+      "mean_loss": 2.759510887414217,
+      "frozen_tensors_by_dtype": {
+        "float32": 196,
+        "nf4": 96
+      },
+      "peak_allocated_mb": 1027.08056640625,
+      "peak_reserved_mb": 1112.0,
+      "free_mb_at_start": 3305.7000007629395,
+      "dequantise_all_once_ms": 12.617899978067726,
+      "quantised_matrices": 96,
+      "repeat": 1
+    },
+    {
+      "model": "gpt2-medium",
+      "micro_batch": 1,
+      "variant": "lora",
+      "ms_per_micro_step": 100.31749374684296,
+      "median_ms": 97.21165001974441,
+      "mean_loss": 2.702206485718489,
+      "frozen_tensors_by_dtype": {
+        "bfloat16": 292
+      },
+      "peak_allocated_mb": 1216.5634765625,
+      "peak_reserved_mb": 1376.0,
+      "free_mb_at_start": 3305.7000007629395,
+      "repeat": 1
+    },
+    {
+      "model": "gpt2",
+      "micro_batch": 2,
+      "variant": "nf4",
+      "ms_per_micro_step": 76.6357237502234,
+      "median_ms": 74.03230003546923,
+      "mean_loss": 3.205379033088684,
+      "frozen_tensors_by_dtype": {
+        "bfloat16": 100,
+        "nf4": 48
+      },
+      "peak_allocated_mb": 771.3193359375,
+      "peak_reserved_mb": 1410.0,
+      "free_mb_at_start": 3305.7000007629395,
+      "dequantise_all_once_ms": 5.974299972876906,
+      "quantised_matrices": 48,
+      "repeat": 2
+    },
+    {
+      "model": "gpt2",
+      "micro_batch": 2,
+      "variant": "qlora",
+      "ms_per_micro_step": 72.8926412484725,
+      "median_ms": 71.50379999075085,
+      "mean_loss": 3.1963936537504196,
+      "frozen_tensors_by_dtype": {
+        "float32": 100,
+        "nf4": 48
+      },
+      "peak_allocated_mb": 916.56298828125,
+      "peak_reserved_mb": 1568.0,
+      "free_mb_at_start": 3305.7000007629395,
+      "dequantise_all_once_ms": 6.285200011916459,
+      "quantised_matrices": 48,
+      "repeat": 2
+    },
+    {
+      "model": "gpt2",
+      "micro_batch": 2,
+      "variant": "lora",
+      "ms_per_micro_step": 58.918526249181014,
+      "median_ms": 56.61379999946803,
+      "mean_loss": 3.0697895288467407,
+      "frozen_tensors_by_dtype": {
+        "bfloat16": 148
+      },
+      "peak_allocated_mb": 878.73486328125,
+      "peak_reserved_mb": 1464.0,
+      "free_mb_at_start": 3305.7000007629395,
+      "repeat": 2
+    },
+    {
+      "model": "gpt2",
+      "micro_batch": 2,
+      "variant": "lora_fp32",
+      "ms_per_micro_step": 53.15215500013437,
+      "median_ms": 51.0671500233002,
+      "mean_loss": 3.077057833969593,
+      "frozen_tensors_by_dtype": {
+        "float32": 100,
+        "bfloat16": 48
+      },
+      "peak_allocated_mb": 1028.48193359375,
+      "peak_reserved_mb": 1598.0,
+      "free_mb_at_start": 3305.7000007629395,
+      "repeat": 2
+    },
+    {
+      "model": "gpt2-medium",
+      "micro_batch": 1,
+      "variant": "nf4",
+      "ms_per_micro_step": 134.49507749755867,
+      "median_ms": 130.35049999598414,
+      "mean_loss": 2.7557546600699423,
+      "frozen_tensors_by_dtype": {
+        "bfloat16": 196,
+        "nf4": 96
+      },
+      "peak_allocated_mb": 828.51025390625,
+      "peak_reserved_mb": 880.0,
+      "free_mb_at_start": 3305.7000007629395,
+      "dequantise_all_once_ms": 11.84679998550564,
+      "quantised_matrices": 96,
+      "repeat": 2
+    },
+    {
+      "model": "gpt2-medium",
+      "micro_batch": 1,
+      "variant": "qlora",
+      "ms_per_micro_step": 153.24861250410322,
+      "median_ms": 146.86960002291016,
+      "mean_loss": 2.759510887414217,
+      "frozen_tensors_by_dtype": {
+        "float32": 196,
+        "nf4": 96
+      },
+      "peak_allocated_mb": 1027.08056640625,
+      "peak_reserved_mb": 1112.0,
+      "free_mb_at_start": 3305.7000007629395,
+      "dequantise_all_once_ms": 11.83939998736605,
+      "quantised_matrices": 96,
+      "repeat": 2
+    },
+    {
+      "model": "gpt2-medium",
+      "micro_batch": 1,
+      "variant": "lora",
+      "ms_per_micro_step": 94.37826250286889,
+      "median_ms": 95.7944999972824,
+      "mean_loss": 2.702206485718489,
+      "frozen_tensors_by_dtype": {
+        "bfloat16": 292
+      },
+      "peak_allocated_mb": 1216.5634765625,
+      "peak_reserved_mb": 1376.0,
+      "free_mb_at_start": 3305.7000007629395,
+      "repeat": 2
+    },
+    {
+      "model": "gpt2-medium",
+      "micro_batch": 1,
+      "variant": "lora_fp32",
+      "ms_per_micro_step": 103.91592749656411,
+      "median_ms": 101.7771500046365,
+      "mean_loss": 2.7185626961290836,
+      "frozen_tensors_by_dtype": {
+        "float32": 196,
+        "bfloat16": 96
+      },
+      "peak_allocated_mb": 1415.5341796875,
+      "peak_reserved_mb": 1496.0,
+      "free_mb_at_start": 3305.7000007629395,
+      "repeat": 2
+    }
+  ],
+  "summary": [
+    {
+      "model": "gpt2",
+      "micro_batch": 2,
+      "mean_ms": {
+        "lora": 56.1131583332705,
+        "lora_fp32": 52.538097083500666,
+        "nf4": 75.1196054162089,
+        "qlora": 75.64849083452525
+      },
+      "min_ms": {
+        "lora": 54.03913249829202,
+        "lora_fp32": 52.10214249964338,
+        "nf4": 71.75548125014757,
+        "qlora": 72.8926412484725
+      },
+      "max_ms": {
+        "lora": 58.918526249181014,
+        "lora_fp32": 53.15215500013437,
+        "nf4": 76.96761124825571,
+        "qlora": 79.61159375408897
+      },
+      "slowdown_vs_lora_pct": {
+        "lora": 0.0,
+        "lora_fp32": -6.371163833866955,
+        "nf4": 33.87164017761077,
+        "qlora": 34.81417386137735
+      },
+      "qlora_extra_ms": 19.53533250125475,
+      "extra_ms_from_4bit_alone": 19.0064470829384,
+      "extra_ms_from_fp32_alone": -3.5750612497698313,
+      "dequantise_twice_ms": 12.31746666599065,
+      "all_runs_fit": true
+    },
+    {
+      "model": "gpt2-medium",
+      "micro_batch": 1,
+      "mean_ms": {
+        "lora": 96.30668999889167,
+        "lora_fp32": 99.00278624821415,
+        "nf4": 145.54105416415646,
+        "qlora": 143.52360375147933
+      },
+      "min_ms": {
+        "lora": 94.22431374696316,
+        "lora_fp32": 95.55269999909797,
+        "nf4": 134.49507749755867,
+        "qlora": 138.4688062549685
+      },
+      "max_ms": {
+        "lora": 100.31749374684296,
+        "lora_fp32": 103.91592749656411,
+        "nf4": 161.28790624279645,
+        "qlora": 153.24861250410322
+      },
+      "slowdown_vs_lora_pct": {
+        "lora": 0.0,
+        "lora_fp32": 2.7994900970571335,
+        "nf4": 51.12247567207573,
+        "qlora": 49.027657116168186
+      },
+      "qlora_extra_ms": 47.21691375258766,
+      "extra_ms_from_4bit_alone": 49.23436416526479,
+      "extra_ms_from_fp32_alone": 2.69609624932248,
+      "dequantise_twice_ms": 25.76573328891148,
+      "all_runs_fit": true
+    }
+  ]
+}

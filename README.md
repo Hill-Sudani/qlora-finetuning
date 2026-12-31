@@ -1,6 +1,7 @@
 # From-scratch GPT + full fine-tuning vs LoRA vs QLoRA, from 124 M to 7 B
 
-**Phase 1 — RTX 3050 Laptop GPU, 4 GB VRAM.** Complete; every number measured.
+**Phase 1 — RTX 3050 Laptop GPU, 4 GB VRAM.** Complete. Two
+slow readings were never saved, and are marked where they appear.
 
 1. **Part 1** — a GPT-style transformer written from scratch in PyTorch and
    trained from random initialisation on TinyShakespeare, then probed for
@@ -30,8 +31,8 @@ commit-SHA pinning, hash-verified metrics, and calibration measurement.
 GPT-2 small full fine-tuning *appeared* to succeed, but its peak **reserved**
 memory was **5766 MB on a 4096 MB card**. It was silently paged through system RAM
 by NVIDIA's CUDA sysmem-fallback. GPT-2 medium was worse: no error, just **28,140
-ms/step** against 681 ms/step for a run that fits — a **41x slowdown**. Hard-cap
-the allocator and both produce a real `torch.cuda.OutOfMemoryError`, exactly as
+ms/step**, against 681 ms/step for the same method on GPT-2 small, a model a third the
+size — **41x slower**. Cap the allocator below the card's size and both produce a real `torch.cuda.OutOfMemoryError`, exactly as
 `355M × 16 bytes = 5.68 GB` predicts.
 
 > **Evidence status:** the 5766 MB figure, the 681 ms/step baseline and both
@@ -41,34 +42,59 @@ the allocator and both produce a real `torch.cuda.OutOfMemoryError`, exactly as
 > Treat it as a logged observation of a run that was abandoned, not as a
 > reproducible measurement.
 
-**2. QLoRA lost to LoRA on every axis at this scale.** Slower on both models
-(+31 % and +67 % per step), slightly worse perplexity on both, and on GPT-2 small
-it used *more* memory (1838 MB vs 1699 MB). The cause is measurable: 31.7 % of
-GPT-2 small is embeddings, which are never quantised, and `prepare_model_for_kbit_
-training` upcasts the tied LM head to fp32 — costing more than 4-bit saves. On
-GPT-2 medium (14.8 % embeddings) QLoRA does win on memory. **If your model fits in
-bf16, use LoRA.**
+**2. QLoRA was slower than LoRA on both models, for one reason, and used more memory
+on the small one, for another.**
+
+*Speed: the 4-bit blocks.* QLoRA differs from LoRA in two ways: the blocks are stored
+in 4 bits, and everything else is upcast to fp32. Switching these on one at a time
+([slowdown_cause.py](part2_finetuning/slowdown_cause.py)) shows which one costs time:
+
+| ms per micro-step (mean of 3 runs) | LoRA | + fp32 upcast only | + 4-bit blocks only | QLoRA (both) | QLoRA slower by |
+|---|---|---|---|---|---|
+| gpt2 | 56 | 53 | 75 | 76 | +35 % |
+| gpt2-medium | 96 | 99 | 146 | 144 | +49 % |
+
+The fp32 upcast costs nothing measurable. The weights must be unpacked again for every
+forward and every backward pass, and unpacking alone takes 12 of the 20 ms extra on GPT-2 small and 26 of the 47 ms on
+GPT-2 medium. The rest is other overhead of the 4-bit layers, which was not broken down.
+
+*Memory: the embeddings.* 31.7 % of GPT-2 small is embeddings, which are never
+quantised, and the upcast to fp32 doubles them, so QLoRA peaked at 1838 MB against
+1699 MB. On GPT-2 medium (14.8 % embeddings) QLoRA does win on memory.
+
+Perplexity was slightly worse with QLoRA on both, from one seed each. **If your model
+fits in bf16, use LoRA.**
+
+> An earlier version of this page gave +31 % and +67 % and blamed the embeddings and the
+> LM head for both effects. The +31 % came from two runs that had filled the card and
+> were paging, so it is not a clean measurement.
 
 **3. Scale beats method.** GPT-2 medium + LoRA (**PPL 12.74**, 0.22 % of parameters
 trained) beat GPT-2 small + *full* fine-tuning (**PPL 15.53**) on the same card.
-The argument for PEFT is not that it is a cheaper way to do full fine-tuning — it
-is that it lets you use a base model you otherwise could not touch.
+(The full fine-tuning run only finished by paging.) The argument for PEFT is not that it
+is a cheaper way to do full fine-tuning — it is that it lets you use a base model you otherwise could not touch.
 
 **4. The from-scratch model grew previous-token heads but no induction heads.**
 Peak previous-token attention **0.95**; peak induction attention **0.0124** against
-a 0.0050 chance level, and an in-context-learning score of **−0.005**. GPT-2, same
-probe, scores **0.93** and **+11.31**. Identical architecture — the difference is
-scale and data. TinyShakespeare contains almost no exact repetition, so nothing
-ever paid for an induction circuit.
+a 0.0050 chance level, and an in-context-learning score of **−0.005**. GPT-2 small
+scores **0.93** and **+11.31** on the same measure, but with random tokens instead of
+repeated Shakespeare, which is the fair test for each vocabulary. The architecture is of
+the same kind; size, tokeniser, data and training length all differ. A likely reason is
+that TinyShakespeare contains little exact repetition, so nothing rewarded an induction
+circuit. That was not tested.
 
-**5. Fine-tuning bought format, not knowledge.** Every method taught the model to
-answer and then *stop* (the base model never stops) — that is most of the 41 %
-perplexity gain. None of them learned why the sky is blue.
+**5. Fine-tuning bought format, not knowledge.** On five sample prompts the base models
+always ran to the 100-token limit. Tuned GPT-2 medium stopped by itself on all five;
+tuned GPT-2 small on 4 (full) or 3 (LoRA, QLoRA). None of them learned why the sky is
+blue. Most of the measured gain is in just two tokens per answer: the first one accounts
+for 50-66 % of the drop in loss and the stop token for 15-22 %
+([loss_share.py](part2_finetuning/loss_share.py)).
 
 **6. A rank-1 adapter — 36,864 parameters, 0.03 % of the model — recovers 80 % of
 what full fine-tuning achieves.** Rank 32 (0.94 %) recovers 95.4 %. The curve
-saturates almost immediately, which is what the low-rank hypothesis predicts and
-is the most direct evidence in this project that it holds.
+saturates quickly, as the low-rank hypothesis predicts. This is one task, one seed and
+one learning rate per method, and the full fine-tuning it is compared with was not tuned,
+so read it as consistent with the hypothesis, not as proof.
 
 | Rank | Trainable | % of model | Val PPL | % of full-FT gain |
 |---|---|---|---|---|
@@ -193,7 +219,8 @@ the metrics mean.
 .venv\Scripts\python.exe part2_finetuning\run_all.py --rank-ablation
 ```
 
-Runs 14 configurations, each in a **fresh subprocess** so memory measurements are
+Runs 14 configurations (the stored results lack rank 2, which was added later), each in
+a **fresh subprocess** so memory measurements are
 not contaminated by allocator state from the previous run. Downloads GPT-2 (0.5 GB)
 and GPT-2 medium (1.4 GB) on first use, plus Dolly-15k (13 MB).
 
@@ -203,7 +230,7 @@ Full fine-tuning is run twice per model where possible — once uncapped (which
 completes only by paging to host RAM, but yields quality numbers) and once with the
 allocator capped at genuinely-available VRAM (which produces the honest
 `OutOfMemoryError`). GPT-2 medium skips the uncapped variant because it does not
-error, it just runs ~41x slower for hours.
+error, it just runs for hours (28 s per step).
 
 ### Run one method at a time
 
@@ -215,7 +242,7 @@ error, it just runs ~41x slower for hours.
 
 ### Expected VRAM and time on an RTX 3050 4 GB
 
-These are measured, not estimated. If your numbers differ by more than ~20 %,
+These are measured, not estimated. If your memory numbers differ by more than ~20 %,
 something is wrong — check [Measurement caveats](#measurement-caveats) first.
 
 **GPT-2 small** (`--model gpt2`, micro-batch 4 x accum 4, 300 steps):
@@ -224,8 +251,12 @@ something is wrong — check [Measurement caveats](#measurement-caveats) first.
 |---|---|---|---|---|---|
 | `base` | 821 MB | 1650 MB | ~1 min | — | 26.40 |
 | `full` | 3699 MB | **5766 MB — exceeds VRAM** | 3.6 min | 0.68 | 15.53 |
-| `lora` | 1699 MB | 4036 MB | **1.9 min** | **0.32** | 16.34 |
+| `lora` | 1699 MB | 4036 MB | 1.9 min | 0.32 | 16.34 |
 | `qlora` | 1838 MB | 4126 MB | 2.5 min | 0.42 | 16.83 |
+
+> **Don't compare the times in this table.** All three training runs reserved more than
+> the ~3300 MB that was free, so all three were paging to some degree. Finding 2 has
+> times measured with room to spare.
 
 **GPT-2 medium** (`--model gpt2-medium`, **micro-batch 1 x accum 16**, 150 steps):
 
@@ -242,18 +273,20 @@ something is wrong — check [Measurement caveats](#measurement-caveats) first.
 
 > Timing varies more than memory or loss on this hardware. QLoRA on medium
 > measured 2.98 s/step on one run and 3.71 s/step on a repeat — same memory
-> (1220 MB) and same perplexity (13.03) both times. Expect ±25 % on wall-clock
-> depending on what else is using the GPU.
+> (1220 MB) and same perplexity (13.03) both times. The 2.98 run was not saved. Expect
+> ±25 % on wall-clock depending on what else is using the GPU.
 
 > **Micro-batch 1 is required for GPT-2 medium.** At batch 4 it crosses the VRAM
-> ceiling and slows from 179 ms to 6427 ms per micro-step — a 36x cliff
-> (unrecorded ad-hoc benchmark; see finding 7). The effective batch stays 16 via
+> ceiling and slows from 179 ms to 6427 ms per micro-step — 36x longer
+> for 4x the data (an unrecorded one-off benchmark). The effective batch stays 16 via
 > gradient accumulation, so the optimisation is unchanged.
 
 ### See full fine-tuning fail honestly
 
 By default, Windows' CUDA sysmem fallback prevents a clean OOM — full fine-tuning
-just runs ~41x slower. To get the real error:
+just runs very slowly. Until December 2026 the default `--vram-cap-fraction 1.0`
+claimed to cap the memory but did nothing, because PyTorch treats 1.0 as no limit. To get
+the real error:
 
 ```bash
 .venv\Scripts\python.exe part2_finetuning\finetune.py --method full --model gpt2-medium --vram-cap-fraction 0.80 --tag medium_full_oom
@@ -406,7 +439,8 @@ fine-tune. It is refused here because its fused kernels change both the memory
 profile and the step time, so Phase 2 numbers produced with it would not be
 comparable to Phase 1's vanilla `transformers + peft + bitsandbytes` numbers — and
 the cross-scale comparison is the only reason this phase exists. Library versions
-are pinned to Phase 1's exact set for the same reason.
+are pinned to Phase 1's set for the same reason, except PyTorch itself: Colab supplied
+2.11.0, against 2.13.0 in Phase 1.
 
 ---
 
@@ -423,6 +457,8 @@ part1_scratch_gpt/
 part2_finetuning/
   finetune.py         ONE training loop; methods differ only in build_model().
   run_all.py          Subprocess orchestration + comparison table generation.
+  slowdown_cause.py   Which part of QLoRA costs the time (finding 2).
+  loss_share.py       Which tokens the fine-tuning gain comes from (finding 5).
 
 common/
   memory.py           Three-way VRAM measurement with a polling thread.
@@ -430,17 +466,22 @@ common/
   induction.py        Induction-head metric for Hugging Face models.
 
 scripts/
-  verify.py           Self-checks for every claim this project makes.
+  verify.py           Recomputes the published numbers from records, weights and logits.
+
+tests/                Unit tests; no GPU and no downloads needed.
 
 phase2_colab/
   Phase2_Scaling_Study.ipynb   Standalone notebook, runs on Kaggle OR Colab.
   SETUP.md                     Per-platform setup, preflight, comparability notes.
+  notebook_code.py             Lets the tests and verify.py run the notebook's own metrics.
   build_notebook.py            Generates the .ipynb, so it can be diffed as source.
   results/                     Phase 2 output: PHASE2_RESULTS.md, runs/, logits/.
 
 results/
   part1/              Loss curve, samples, induction probe output.
   part2/              Per-run JSON, COMPARISON.md, LoRA adapters.
+  part2_slowdown/     Raw timings behind finding 2.
+  part2_loss_share/   Loss by kind of token, behind finding 5.
   part2_sysmem_fallback/   The same runs WITHOUT the allocator cap, kept because
                            the difference between the two is itself the finding.
 ```
@@ -449,17 +490,26 @@ results/
 
 ```bash
 .venv\Scripts\python.exe scripts\verify.py
+.venv\Scripts\python.exe -m unittest discover tests
 ```
 
-Runs five independent checks and prints PASS/FAIL for each:
+`verify.py` recomputes the published numbers and prints PASS, FAIL or SKIP for each check:
 
-| Check | What it catches |
+| Check | What it does |
 |---|---|
-| `lora` | LoRA silently not training (B still exactly zero — the `fan_in_fan_out` trap) |
-| `mask` | Loss mask covering the wrong tokens, which would invalidate every metric |
-| `params` | `target_modules` matching different layers than intended — verified against `r × (d_in + d_out) × n_layers` by hand |
-| `memory` | Runs that silently spilled to host RAM instead of fitting |
-| `determinism` | Methods seeing different data, which would break the comparison |
+| `tables` | Rebuilds `COMPARISON.md` from the run records and compares the README and ARCHITECTURE tables with them |
+| `params` | Trainable counts against `r × (d_in + d_out) × n_layers` |
+| `settings` | Compared runs used the same data, seed and schedule |
+| `memory` | Which runs went past physical VRAM, and which ran out |
+| `slowdown` | The breakdown in finding 2 follows from its raw timings |
+| `loss_share` | The shares in finding 5 follow from the stored sums |
+| `phase2` | Hashes the logit files; recomputes F1, calibration error and temperature from them; rebuilds the report tables |
+| `mask` | On every example, exactly the response is scored |
+| `lora` | The adapters were really trained (B is no longer zero) |
+| `quality` | Loads every stored adapter and measures its validation loss again (needs a GPU) |
+
+It can't recompute the loss of full fine-tuning (those weights were not kept), wall-clock
+times, or the two readings marked as unrecorded.
 
 Run one at a time with e.g. `scripts\verify.py memory`.
 

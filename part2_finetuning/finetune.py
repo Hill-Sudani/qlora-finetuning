@@ -39,14 +39,15 @@ That is arguably worse than an OOM. An OOM tells you immediately that the method
 does not fit. Silent spilling tells you nothing and just makes everything slow, so
 you conclude "full fine-tuning works on 4 GB" when it emphatically does not.
 
-`torch.cuda.set_per_process_memory_fraction(1.0)` makes PyTorch's own allocator
-refuse to exceed physical VRAM, producing a real `torch.cuda.OutOfMemoryError` at
-the point where a card without sysmem fallback (i.e. any Linux box, or Windows
-with the fallback policy disabled in the NVIDIA Control Panel) would fail. That is
-the honest measurement, so it is the default here.
+`--vram-cap-fraction 0.80` makes PyTorch's own allocator stop at 80 % of the card,
+about what was free here, and raise a real `torch.cuda.OutOfMemoryError` where a card
+without sysmem fallback (any Linux box, or Windows with the fallback policy disabled in
+the NVIDIA Control Panel) would fail.
 
-Results measured *without* the cap are kept in `results/part2_sysmem_fallback/`
-for comparison, because the difference between the two is itself the finding.
+There is no cap by default. Until December 2026 the default was 1.0, described as the
+card's real capacity. PyTorch treats 1.0 as no limit, so it did nothing: the stored
+`gpt2_full` run says it was capped at 4096 MB and reserved 5766 MB. A fraction of 1 or
+more is now refused.
 
 Usage:
     python part2_finetuning/finetune.py --method full  --model gpt2
@@ -161,10 +162,10 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--device", type=str, default="cuda")
     p.add_argument("--seed", type=int, default=1337)
     p.add_argument(
-        "--vram-cap-fraction", type=float, default=1.0,
-        help="Hard-cap PyTorch's allocator at this fraction of physical VRAM. "
-             "Default 1.0 = the card's real capacity. See the note in the module "
-             "docstring about why this is necessary on Windows. Set to 0 to disable.",
+        "--vram-cap-fraction", type=float, default=0.0,
+        help="Cap PyTorch's allocator at this fraction of physical VRAM (below 1). "
+             "Default 0 = no cap, so Windows may page to system RAM. See the note in "
+             "the module docstring.",
     )
     p.add_argument("--tag", type=str, default=None, help="suffix for the result file")
     p.add_argument("--out-dir", type=str, default=str(RESULTS_DIR))
@@ -467,8 +468,10 @@ def main() -> int:
     print(f"  GPU: {info.get('name')}  total VRAM {info.get('total_vram_mb')} MB")
     print(f"  free at startup: {info.get('free_vram_mb_at_startup')} MB")
 
-    # Defeat Windows' silent system-memory fallback so that "does not fit" surfaces
-    # as a real OOM rather than as mysterious slowness. See the module docstring.
+    # With a cap, "does not fit" is a real OOM instead of mysterious slowness on
+    # Windows. PyTorch ignores a fraction of 1. See the module docstring.
+    if not 0 <= args.vram_cap_fraction < 1:
+        raise SystemExit("--vram-cap-fraction must be at least 0 and below 1 (0 = no cap)")
     if args.vram_cap_fraction and args.device.startswith("cuda"):
         torch.cuda.set_per_process_memory_fraction(args.vram_cap_fraction, 0)
         cap = info.get("total_vram_mb", 0) * args.vram_cap_fraction

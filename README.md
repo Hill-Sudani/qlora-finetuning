@@ -116,7 +116,8 @@ total, which includes the adapter itself.
 
 **7. A 36x speed cliff from a batch-size change.** GPT-2 medium + LoRA: **179 ms**
 per micro-step at batch 1, **6427 ms** at batch 4. Same method, same model — one
-side of the VRAM ceiling, one side over it.
+side of the VRAM ceiling, one side over it. Batch 4 also does
+4x the work, so per example it is about 9x slower.
 
 > **Evidence status:** both numbers come from an ad-hoc benchmark run while
 > debugging why GPT-2 medium was slow, not from the orchestrated sweep. Neither

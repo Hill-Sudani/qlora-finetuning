@@ -145,7 +145,7 @@ python -m venv .venv
 
 **Install `torch` from the PyTorch index first.** If you `pip install -r
 requirements.txt` against plain PyPI you will silently get the CPU-only build and
-everything will run ~50x slower with no error message.
+everything will run far slower with no error message.
 
 Verify CUDA is live before doing anything else:
 
